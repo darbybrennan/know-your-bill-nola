@@ -72,32 +72,34 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--tile);box-
 
     <div class="rv">
       <h3 style="margin:6px 0 4px">Leave a review <span class="hint" style="font-family:var(--body);font-size:.9rem">Optional</span></h3>
-      <p class="small muted" style="margin:0 0 14px">Reviews are posted on the <a href="reviews.html">Reviews page</a> only with your permission, after they're read, and only in your own words (trimmed for length if needed).</p>
+      <p class="small muted" style="margin:0 0 14px">If you say yes, your review appears on the <a href="reviews.html">Reviews page</a> right away, in your own words. Reviews with links, phone numbers, emails, or offensive language aren't shown.</p>
       <fieldset class="q"><legend>Overall, how would you rate the site?</legend>
         <div class="opts stars" id="q8"></div></fieldset>
       <div class="q"><label for="q7">Your review <span class="hint">One or two sentences about what it was like to use.</span></label><textarea id="q7" maxlength="400" style="min-height:70px"></textarea></div>
       <fieldset class="q"><legend>Can we post your review?</legend>
         <div class="opts">
-          <label><input type="radio" name="q9" value="Yes, with my first name or initials"> Yes, with my first name or initials</label>
-          <label><input type="radio" name="q9" value="Yes, anonymously"> Yes, anonymously</label>
-          <label><input type="radio" name="q9" value="No, don't post it"> No, don't post it</label>
+          <label><input type="radio" name="q9" value="name"> Yes, with my first name or initials</label>
+          <label><input type="radio" name="q9" value="anonymous"> Yes, anonymously</label>
+          <label><input type="radio" name="q9" value="no"> No, don't post it</label>
         </div></fieldset>
     </div>
 
-    <button class="btn" type="submit">Finish</button>
-    <p class="small muted" style="margin:12px 0 0">This page doesn't save or send anything by itself. The next step puts your answers in a message you send yourself. Please don't include your address or other personal details.</p>
+    <input type="text" name="website" id="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;height:0;width:0;opacity:0">
+    <button class="btn" type="submit" id="finish">Submit</button>
+    <p class="small muted" style="margin:12px 0 0">Your answers are saved without your address or contact details. The ratings and "what was confusing" notes are shared anonymously to help improve the site. Please don't include personal details.</p>
   </form>
 
   <div class="card done" id="done" hidden>
     <h2>Thank you!</h2>
-    <p class="muted" style="margin-top:8px">Last step: send your answers to the person who shared this link with you.</p>
+    <p class="muted" style="margin-top:8px" id="donemsg"></p>
+    <div id="manual" hidden><p class="muted" style="margin-top:8px">We couldn't save your answers just now. You can send them to the person who shared this link instead:</p>
     <pre id="out"></pre>
     <div class="row">
       <button class="btn" type="button" id="share">Send by text or email</button>
       <a class="btn ghost" id="sms" href="#">Open a text message</a>
       <button class="btn ghost" type="button" id="copy">Copy answers</button>
     </div>
-    <p class="small muted" id="copied" style="margin:10px 0 0" aria-live="polite"></p>
+    <p class="small muted" id="copied" style="margin:10px 0 0" aria-live="polite"></p></div>
   </div>
 </div></section>
 </main>
@@ -110,9 +112,13 @@ document.getElementById('q8').innerHTML=[1,2,3,4,5].map(n=>`<label><input type="
 const val=n=>{ const x=document.querySelector(`input[name="${n}"]:checked`); return x?x.value:'(skipped)'; };
 const txt=id=>document.getElementById(id).value.trim()||'(skipped)';
 let msg='';
-document.getElementById('fbform').addEventListener('submit',e=>{
+document.getElementById('fbform').addEventListener('submit',async e=>{
   e.preventDefault();
-  msg=`Know Your Bill NOLA feedback${document.getElementById('who').value.trim()?' from '+document.getElementById('who').value.trim():''}
+  const raw=n=>{ const x=document.querySelector(`input[name="${n}"]:checked`); return x?x.value:null; };
+  const body={ name:document.getElementById('who').value.trim(), who:raw('q1'), billClear:raw('q2'), answerTrust:raw('q3'), asked:document.getElementById('q3b').value.trim(),
+    confusing:document.getElementById('q4').value.trim(), useAgain:raw('q5'), other:document.getElementById('q6').value.trim(),
+    rating:raw('q8'), review:document.getElementById('q7').value.trim(), permission:raw('q9')||'no', website:document.getElementById('website').value };
+  msg=`Know Your Bill NOLA feedback${body.name?' from '+body.name:''}
 1. Who: ${val('q1')}
 2. Found a property and understood the bill (1-5): ${val('q2')}
 3. Answer made sense / trustworthy (1-5): ${val('q3')}
@@ -120,14 +126,27 @@ document.getElementById('fbform').addEventListener('submit',e=>{
 4. Confusing, slow, or missing: ${txt('q4')}
 5. Would use again or share: ${val('q5')}
 Other: ${txt('q6')}
-REVIEW
 Rating (1-5): ${val('q8')}
-Review: ${txt('q7')}
-OK to post: ${val('q9')}`;
-  document.getElementById('out').textContent=msg;
-  document.getElementById('sms').href='sms:?&body='+encodeURIComponent(msg);
-  document.getElementById('fbform').hidden=true; const d=document.getElementById('done'); d.hidden=false; d.scrollIntoView({behavior:'smooth',block:'start'});
-  if(!navigator.share) document.getElementById('share').hidden=true;
+Review: ${txt('q7')}`;
+  const btn=document.getElementById('finish'); btn.disabled=true; btn.textContent='Saving…';
+  let ok=false, r={};
+  try{ const resp=await fetch('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); r=await resp.json().catch(()=>({})); ok=resp.ok; }catch(err){}
+  btn.disabled=false; btn.textContent='Submit';
+  document.getElementById('fbform').hidden=true; const d=document.getElementById('done'); d.hidden=false;
+  if(ok){
+    document.getElementById('donemsg').innerHTML = r.published ? 'Your feedback is saved and your review is now on the <a href="reviews.html">Reviews page</a>.'
+      : r.held ? 'Your feedback is saved. Your review contained a link, contact info, or language we don\'t post, so it isn\'t shown publicly.'
+      : 'Your feedback is saved. It helps make the answers clearer.';
+  } else {
+    document.getElementById('donemsg').textContent='';
+    document.getElementById('manual').hidden=false;
+    document.getElementById('out').textContent=msg;
+    document.getElementById('sms').href='sms:?&body='+encodeURIComponent(msg);
+    if(!navigator.share) document.getElementById('share').hidden=true;
+  }
+  d.scrollIntoView({behavior:'smooth',block:'start'});
+});
+document.getElementById('share').hidden=true;
 });
 document.getElementById('share').addEventListener('click',()=>{ navigator.share({title:'Know Your Bill NOLA feedback',text:msg}).catch(()=>{}); });
 document.getElementById('copy').addEventListener('click',()=>{ (navigator.clipboard?navigator.clipboard.writeText(msg):Promise.reject()).then(()=>{document.getElementById('copied').textContent='Copied. Paste it into a text or email.';}).catch(()=>{document.getElementById('copied').textContent='Couldn\'t copy automatically. Select the text above and copy it.';}); });

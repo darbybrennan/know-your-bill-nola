@@ -26,20 +26,21 @@
 <section class="subhero" style="padding-bottom:34px"><div class="wrap">
   <p class="eyebrow">Reviews</p>
   <h1>What people said</h1>
-  <p class="lead">Reviews from people who tried Know Your Bill NOLA, posted with their permission and in their own words. Have you tried it? <a href="feedback.html">Leave a review</a>.</p>
+  <p class="lead">Reviews from people who tried Know Your Bill NOLA, posted by them, with their permission, in their own words. Have you tried it? <a href="feedback.html">Leave a review</a>.</p>
 </div></section>
 
 <section class="section"><div class="wrap">
   <div class="summary" id="summary"></div>
   <div class="revs" id="revs"></div>
-  <p class="small muted" style="margin-top:22px">How reviews are posted: every review comes from the site's feedback form, where the person chooses whether it can be shared and under what name. Reviews are read before posting and trimmed only for length. Nothing is written or edited to sound better, and no review is paid for.</p>
+  <p class="small muted" style="margin-top:22px">How reviews are posted: every review comes from the site's feedback form, where the person chooses whether it can be shared and under what name (first name or initials, or anonymous). Reviews appear as written. Reviews with links, contact details, or offensive language are automatically kept off this page. No review is written, edited, or paid for by the site.</p>
 </div></section>
 </main>
 <div id="site-foot"></div>
 <script src="assets/site.js"></script>
 <script>
 const {esc}=KYB;
-fetch('data/reviews.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(list=>{
+fetch('/api/reviews',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>j.reviews||[])
+  .catch(()=>fetch('data/reviews.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[])).then(list=>{
   const el=document.getElementById('revs');
   if(!list.length){
     el.outerHTML=`<div class="card empty"><div class="ic" aria-hidden="true">★</div><h2 style="font-size:1.4rem">No reviews posted yet</h2>

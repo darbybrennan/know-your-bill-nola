@@ -64,6 +64,10 @@ table.tests td{font-size:.9rem}
       <p class="small muted" style="margin:10px 0 0">Before: no time limit on the page, and the server waited up to 55 seconds per try, with one retry. Measured Nov 29 before the fix: 30–56 seconds per answer, and 1 in 3 failed. After: the server asks two models at once, stops at 40 seconds, and the page stops at 45 seconds with a backup answer.</p></div>
   </div>
 
+  <h2 style="margin-top:46px" id="outside">Outside testers (live)</h2>
+  <p class="muted" style="margin:8px 0 14px;max-width:820px">People outside the class tried the site and filled out the <a href="feedback.html">feedback form</a>. This section updates on its own from their answers. No names are shown here; public reviews (with permission) are on the <a href="reviews.html">Reviews page</a>.</p>
+  <div id="ot"><p class="muted">Loading tester results…</p></div>
+
   <h2 style="margin-top:46px">Bill math vs. 14 real 2026 tax bills</h2>
   <p class="muted" style="margin:8px 0 14px;max-width:800px">Formula: <code>taxable value × 121.97 mills (120.50 in Algiers) ÷ 1000 + (total assessed − other exemptions) × 11.51 police/fire mills ÷ 1000</code>. Each estimate was compared to the parcel's official bill PDF from taxbills.nola.gov.</p>
   <div class="tscroll"><table class="t"><thead><tr><th>Address</th><th class="n">Taxable value</th><th class="n">Our estimate</th><th class="n">Official bill</th><th class="n">Difference</th><th>Why</th></tr></thead><tbody id="bills"></tbody></table></div>
@@ -103,6 +107,18 @@ function drawT(){ const list=T.tests.filter(t=>cat==='All'||t.cat===cat);
   document.getElementById('t25').innerHTML=list.map(t=>`<tr><td><b>${t.id}</b></td><td><span class="pill mute" style="margin-bottom:6px">${esc(t.cat)}</span><br>${t.addr?'<b>'+esc(t.addr)+':</b> ':''}"${esc(t.q)}"</td><td class="small">${esc(t.exp)}</td><td class="small">${esc(t.did)}<br><span class="muted tiny">${esc(t.kind)} · ${t.secs<1?'instant':t.secs+' s'}</span></td><td>${PILL.pass}<br><span class="tiny muted">Round 1: ${t.r1==='pass'?'pass':'partial'}${t.r2!=='pass'?'<br>Round 2: partial':''}</span></td><td class="small">${t.fix?esc(t.fix):'<span class="muted">None needed</span>'}</td></tr>`).join('');
   document.getElementById('t25note').textContent=`Showing ${list.length} of 25. "AI" answers came from the model; "Written answer" means the page answered a refusal instantly from its checked written answers. Times are from the final round on the live site.`;
 }
+fetch('/api/reviews',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+  const s=j.summary||{}, el=document.getElementById('ot');
+  if(!s.responses){ el.innerHTML='<div class="card"><p class="muted" style="margin:0">No outside tester responses yet. Testing is under way.</p></div>'; return; }
+  const who=Object.entries(s.who||{}).filter(([k,v])=>v).map(([k,v])=>esc(k)+': '+v).join(' · ');
+  el.innerHTML=`<div class="grid4" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+    <div class="stat"><div class="k">Testers</div><div class="v">${s.responses}</div></div>
+    <div class="stat"><div class="k">Understood their bill (avg, 1–5)</div><div class="v">${s.billClear??'—'}</div></div>
+    <div class="stat"><div class="k">Answer made sense (avg, 1–5)</div><div class="v">${s.answerTrust??'—'}</div></div>
+    <div class="stat"><div class="k">Would use again</div><div class="v">${s.useAgain.yes} yes · ${s.useAgain.maybe} maybe</div></div></div>
+    <p class="small muted" style="margin:10px 0 14px">${who}</p>
+    ${(j.notes||[]).length?`<div class="tscroll"><table class="t"><thead><tr><th>What they asked</th><th>What was confusing, slow, or missing</th><th>When</th></tr></thead><tbody>${j.notes.map(n=>`<tr><td class="small">${esc(n.asked||'—')}</td><td class="small">${esc(n.note)}</td><td class="small">${esc(n.date||'')}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+}).catch(()=>{ document.getElementById('ot').innerHTML='<div class="card"><p class="muted" style="margin:0">Tester results aren\'t available right now.</p></div>'; });
 fetch('data/tests.json').then(r=>r.json()).then(j=>{ T=j;
   const cats=['All','General','Property','Refuse / hand off'];
   document.getElementById('tf').innerHTML=cats.map(c=>`<button type="button" class="chip" aria-pressed="${c===cat}" data-c="${c}">${c}${c==='All'?'':' ('+j.tests.filter(t=>t.cat===c).length+')'}</button>`).join(' ');
