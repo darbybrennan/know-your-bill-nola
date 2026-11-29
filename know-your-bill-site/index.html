@@ -306,7 +306,8 @@ function render({answer, sources, handoff, kind, note}){
   html += kind==='ai' ? '<div class="tag ai">AI answer · from the site\'s sources</div>' : kind==='record' ? '<div class="tag ok">From this property\'s record</div>' : '<div class="tag ok">Written answer · checked against the sources</div>';
   html += fmt(String(answer||"I don't know."), order);
   (Array.isArray(sources)?sources:[]).forEach(id=>{ if(SOURCES[id]&&!order.includes(id)) order.push(id); });
-  if(handoff) html+='<div class="handoff"><b>Talk to a person:</b> '+esc(handoff)+'</div>';
+  if(handoff) html+='<div class="handoff"><b>Talk to a person:</b> '+esc(String(handoff).replace(/\s*\[(?:S|P|C|M)\d+\]/g,'').replace(/\*\*/g,''))+'</div>';
+  if(!order.length && kind==='written'){ html+='<div class="sources">This is a site policy, so no outside source is needed.</div>'; if(note) html+='<div class="fallnote">'+note+'</div>'; return html; }
   html+= order.length ? '<div class="sources">Sources<ol>'+order.map(id=>`<li><a href="${SOURCES[id].u}" ${SOURCES[id].u.startsWith('http')?'target="_blank" rel="noopener"':''}>${esc(SOURCES[id].t)}</a></li>`).join('')+'</ol></div>'
                       : '<div class="sources">No source matched this answer, so treat it as unverified.</div>';
   if(note) html+='<div class="fallnote">'+note+'</div>';
