@@ -3,7 +3,7 @@
    each page's <head> so the page never flashes the wrong theme. */
 (function(){
   const page = document.body.dataset.page || '';
-  const isData = page !== 'home' && page !== 'feedback';
+  const isData = !['home','feedback','reviews'].includes(page);
   const tiles = (txt, cls) => '<span class="tiles'+(cls?' '+cls:'')+'" aria-hidden="true">' +
     [...txt].map(c => c===' ' ? '<span class="gap"></span>' : '<span>'+c+'</span>').join('') + '</span>';
   const store = { get:k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}} };
@@ -32,7 +32,7 @@
       <a href="index.html#ask">Ask a question</a>
       <a href="index.html#people">Get help</a>
       <a href="data.html" ${isData?'aria-current="page"':''}>Behind the data</a>
-      <a href="feedback.html" ${page==='feedback'?'aria-current="page"':''}>Give feedback</a>
+      <a href="reviews.html" ${page==='reviews'||page==='feedback'?'aria-current="page"':''}>Reviews</a>
     </nav>
   </div></header>`;
 
@@ -58,7 +58,7 @@
   if (foot) foot.outerHTML = `
   <footer class="foot"><div class="wrap">
     <div><div style="margin-bottom:12px">${tiles('KNOW YOUR BILL')}${tiles('NOLA','rev')}</div><p>Plain-English help with New Orleans property tax bills: your value, your discounts, your estimated bill, and who to call.</p></div>
-    <div><h4>Use the tool</h4><p><a href="index.html">Check my bill</a></p><p><a href="index.html#ask">Ask a question</a></p><p><a href="index.html#people">Get help from a person</a></p><p><a href="feedback.html">Give feedback</a></p></div>
+    <div><h4>Use the tool</h4><p><a href="index.html">Check my bill</a></p><p><a href="index.html#ask">Ask a question</a></p><p><a href="index.html#people">Get help from a person</a></p><p><a href="reviews.html">Reviews</a></p><p><a href="feedback.html">Leave a review</a></p></div>
     <div><h4>Behind the data</h4><p><a href="data.html">Explore the data</a></p><p><a href="dictionary.html">Data dictionary</a></p><p><a href="matching.html">Address matching</a></p><p><a href="outside-data.html">Outside data</a></p><p><a href="testing.html">Testing</a></p><p><a href="sources.html">Sources &amp; method</a></p></div>
     <div><h4>Official offices</h4><p><a href="https://www.nolaassessor.com" target="_blank" rel="noopener">Orleans Parish Assessor</a><br>(504) 754-8811</p><p><a href="https://council.nola.gov/resources/property-tax-assessments-and-appeals/" target="_blank" rel="noopener">Board of Review</a><br>(504) 658-1080</p><p><a href="https://nola.gov/property-tax/" target="_blank" rel="noopener">Bureau of Treasury</a><br>(504) 658-1712</p></div>
     <div class="legal">A student project by Darby Brennan · SRED 4935 AI &amp; Real Estate · Tulane University · Fall 2026. Not affiliated with the City of New Orleans or the Orleans Parish Assessor. Not legal or tax advice. Values from the Orleans Parish 2026 and 2027 real estate rolls (Louisiana Tax Commission). Owner names are never shown.</div>

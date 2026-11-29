@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reviews · Know Your Bill NOLA</title>
+<meta name="description" content="What people who tried Know Your Bill NOLA said about it, posted with their permission.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem("kyb-theme")||"light",s=localStorage.getItem("kyb-size")||(localStorage.getItem("kyb-big")==="1"?"l":"m"),d=document.documentElement;d.dataset.theme=(t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light";if(s!=="m")d.dataset.size=s;}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.revs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.review{display:flex;flex-direction:column;gap:12px}
+.review .stars{color:var(--gold);letter-spacing:2px;font-size:1.05rem}
+.review blockquote{margin:0;font-size:1.05rem;line-height:1.55}
+.review .by{margin-top:auto;font-size:.9rem;color:var(--ink-2)}
+.review .by b{color:var(--ink)}
+.empty{text-align:center;padding:40px 24px}
+.empty .ic{width:56px;height:56px;border-radius:14px;background:var(--tile-soft);color:var(--link);display:grid;place-items:center;margin:0 auto 14px;font-size:1.6rem}
+.summary{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:22px}
+</style>
+</head>
+<body data-page="reviews">
+<div id="site-top"></div>
+<main id="main">
+<section class="subhero" style="padding-bottom:34px"><div class="wrap">
+  <p class="eyebrow">Reviews</p>
+  <h1>What people said</h1>
+  <p class="lead">Reviews from people who tried Know Your Bill NOLA, posted with their permission and in their own words. Have you tried it? <a href="feedback.html">Leave a review</a>.</p>
+</div></section>
+
+<section class="section"><div class="wrap">
+  <div class="summary" id="summary"></div>
+  <div class="revs" id="revs"></div>
+  <p class="small muted" style="margin-top:22px">How reviews are posted: every review comes from the site's feedback form, where the person chooses whether it can be shared and under what name. Reviews are read before posting and trimmed only for length. Nothing is written or edited to sound better, and no review is paid for.</p>
+</div></section>
+</main>
+<div id="site-foot"></div>
+<script src="assets/site.js"></script>
+<script>
+const {esc}=KYB;
+fetch('data/reviews.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(list=>{
+  const el=document.getElementById('revs');
+  if(!list.length){
+    el.outerHTML=`<div class="card empty"><div class="ic" aria-hidden="true">★</div><h2 style="font-size:1.4rem">No reviews posted yet</h2>
+      <p class="muted" style="max-width:520px;margin:10px auto 18px">This page fills in as people try the site and agree to share what they thought. Be one of the first.</p>
+      <a class="btn" href="feedback.html">Try it, then leave a review</a></div>`;
+    return;
+  }
+  const rated=list.filter(r=>r.rating), avg=rated.length?rated.reduce((a,r)=>a+r.rating,0)/rated.length:null;
+  document.getElementById('summary').innerHTML=`<div class="stat"><div class="k">Reviews</div><div class="v">${list.length}</div></div>`+(avg?`<div class="stat"><div class="k">Average rating</div><div class="v">${avg.toFixed(1)} / 5</div></div>`:'');
+  el.innerHTML=list.map(r=>`<figure class="card review" style="margin:0">
+    ${r.rating?`<div class="stars" aria-label="${r.rating} out of 5 stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div>`:''}
+    <blockquote>“${esc(r.quote)}”</blockquote>
+    <figcaption class="by"><b>${esc(r.name||'Anonymous')}</b>${r.who?' · '+esc(r.who):''}${r.date?' · '+esc(r.date):''}</figcaption></figure>`).join('');
+});
+</script>
+</body>
+</html>

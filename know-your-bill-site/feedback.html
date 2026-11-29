@@ -25,6 +25,8 @@ textarea,input[type=text]{width:100%;font:inherit;border:1px solid var(--line-2)
 textarea{min-height:96px;resize:vertical}
 textarea:focus,input[type=text]:focus{outline:none;border-color:var(--tile);box-shadow:0 0 0 3px var(--tile-soft)}
 .done[hidden]{display:none}
+.rv{border-top:1px solid var(--line);padding-top:18px;margin:6px 0 22px}
+.stars label{font-size:1rem;color:var(--gold);letter-spacing:1px}
 .done pre{white-space:pre-wrap;background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:14px;font-family:var(--body);font-size:.92rem;margin:12px 0}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 </style>
@@ -68,6 +70,20 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--tile);box-
       </div></fieldset>
     <div class="q"><label for="q6">Anything else? <span class="hint">Optional</span></label><textarea id="q6" maxlength="800" style="min-height:70px"></textarea></div>
 
+    <div class="rv">
+      <h3 style="margin:6px 0 4px">Leave a review <span class="hint" style="font-family:var(--body);font-size:.9rem">Optional</span></h3>
+      <p class="small muted" style="margin:0 0 14px">Reviews are posted on the <a href="reviews.html">Reviews page</a> only with your permission, after they're read, and only in your own words (trimmed for length if needed).</p>
+      <fieldset class="q"><legend>Overall, how would you rate the site?</legend>
+        <div class="opts stars" id="q8"></div></fieldset>
+      <div class="q"><label for="q7">Your review <span class="hint">One or two sentences about what it was like to use.</span></label><textarea id="q7" maxlength="400" style="min-height:70px"></textarea></div>
+      <fieldset class="q"><legend>Can we post your review?</legend>
+        <div class="opts">
+          <label><input type="radio" name="q9" value="Yes, with my first name or initials"> Yes, with my first name or initials</label>
+          <label><input type="radio" name="q9" value="Yes, anonymously"> Yes, anonymously</label>
+          <label><input type="radio" name="q9" value="No, don't post it"> No, don't post it</label>
+        </div></fieldset>
+    </div>
+
     <button class="btn" type="submit">Finish</button>
     <p class="small muted" style="margin:12px 0 0">This page doesn't save or send anything by itself. The next step puts your answers in a message you send yourself. Please don't include your address or other personal details.</p>
   </form>
@@ -90,6 +106,7 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--tile);box-
 <script>
 const scale=id=>{ document.getElementById(id).innerHTML=[1,2,3,4,5].map(n=>`<label><input type="radio" name="${id}" value="${n}">${n}<small>${n===1?'Not at all':n===5?'Completely':''}</small></label>`).join(''); };
 scale('q2'); scale('q3');
+document.getElementById('q8').innerHTML=[1,2,3,4,5].map(n=>`<label><input type="radio" name="q8" value="${n}">${'★'.repeat(n)}</label>`).join('');
 const val=n=>{ const x=document.querySelector(`input[name="${n}"]:checked`); return x?x.value:'(skipped)'; };
 const txt=id=>document.getElementById(id).value.trim()||'(skipped)';
 let msg='';
@@ -102,7 +119,11 @@ document.getElementById('fbform').addEventListener('submit',e=>{
    Asked: ${txt('q3b')}
 4. Confusing, slow, or missing: ${txt('q4')}
 5. Would use again or share: ${val('q5')}
-Other: ${txt('q6')}`;
+Other: ${txt('q6')}
+REVIEW
+Rating (1-5): ${val('q8')}
+Review: ${txt('q7')}
+OK to post: ${val('q9')}`;
   document.getElementById('out').textContent=msg;
   document.getElementById('sms').href='sms:?&body='+encodeURIComponent(msg);
   document.getElementById('fbform').hidden=true; const d=document.getElementById('done'); d.hidden=false; d.scrollIntoView({behavior:'smooth',block:'start'});

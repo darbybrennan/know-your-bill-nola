@@ -19,6 +19,7 @@
 - **Site pages:**
   - `index.html`: the tool (hero + address lookup → common-question tiles → big bill number + value→taxable→bill strip with the parcel's real assessment ratio → "Things to check" + 2026 vs 2027 → Market context: recent sales nearby, neighborhood compare, Census → chat → Get help (government offices + free counseling/legal aid) → feedback link).
   - `feedback.html`: 5-question tester form; builds a message the tester sends by text/email (nothing stored by the site).
+  - `reviews.html`: Reviews page, reads `data/reviews.json` (`[{name, who, rating, quote, date}]`). **Only real reviews**: the feedback form asks for a rating, a short review, and permission (first name / anonymous / don't post). Darby forwards replies; a review is added only if permission was given, in the person's own words (trimmed for length only). Never write, invent, or "improve" reviews. Empty list = honest empty state.
   - "Behind the data" section: `data.html` (6 interactive EDA charts + neighborhood explorer + Excel checks), `dictionary.html` (searchable 115-field dictionary), `matching.html` (method, live matcher demo, 16-address + 4,299-STR tests, Census Geocoder check), `outside-data.html` (STR API + map, Census block groups, sales-ratio study), `testing.html` (25-question owner test set from `data/tests.json`, AI-down reliability tests, 14 real bills, version history), `sources.html` (architecture, how the AI model works, rules, S1–S20, C1, data sources).
   - Shared `assets/site.css` (light + dark tokens, three text sizes) and `assets/site.js` (utility bar, header/nav, **Viewing options** menu for text size + light/dark/auto, footer, the disclosure box at the bottom of every Behind-the-data page, chart theming, `KYB.nice()`). Each page's `<head>` has a tiny inline script that applies the saved theme/size before paint.
   - `assets/answers.js`: 16 written answers checked against the KB (same source tags) + `KYB_matchAnswer()`; used instantly for starter questions and refusals, and as the fallback when the AI fails.
@@ -430,7 +431,7 @@ The five starter questions were run in the live page; screenshots are attached s
 
 ### Current (Final, Nov 29)
 - **Deploy:** push to `main`; Vercel builds `know-your-bill-site/` automatically.
-- **Design (Final redesign):** a civic-services look. Navy utility bar (student-project note + Viewing options), white sticky header with the tile wordmark and nav (Check my bill · Ask a question · Get help · Behind the data · Give feedback), navy gradient hero with a shotgun-house skyline, white cards on warm paper, dark navy footer with official contacts.
+- **Design (Final redesign):** a civic-services look. Navy utility bar (student-project note + Viewing options), white sticky header with the tile wordmark and nav (Check my bill · Ask a question · Get help · Behind the data · Reviews), navy gradient hero with a shotgun-house skyline, white cards on warm paper, dark navy footer with official contacts.
   - Colors: cobalt `#1E4C9A`, deep `#12305F`, ink `#14203A`, paper `#F5F3EE`, brick `#A9482A` (warnings), moss `#2E6A4E` (good news). Dark theme tokens in `site.css` under `html[data-theme="dark"]`.
   - **Dark mode reversal:** Part 2 notes said "light only." Darby asked for dark mode in the Final; it's offered under Viewing options, default light.
   - Fonts: Zilla Slab (headings only), Public Sans (body and ALL numbers).
@@ -687,3 +688,4 @@ estimate = main + policeFire
   - Fixed mismatched numbers ($244,800 vs $244,900 median homestead value; stale "9 of 10", "8 seconds", "final version" lines).
   - 25-question owner test set run on the live site (17/25 → 24/25 → 25/25) + 4 AI-down tests; results on `testing.html`, scripts in `tests/`.
   - Get help: Louisiana Fair Housing Action Center, Southeast Louisiana Legal Services, NOLA 311.
+- **Nov 29, 2026** — Reviews: `reviews.html` + review/permission questions on the feedback form; nav "Give feedback" → "Reviews". Starts empty; no placeholder or invented reviews.
