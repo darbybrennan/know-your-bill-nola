@@ -22,6 +22,9 @@
 .tl li::before{content:"";position:absolute;left:-9px;top:4px;width:15px;height:15px;border-radius:4px;background:var(--tile);box-shadow:0 0 0 3px var(--paper)}
 .tl b{display:block}
 .tl span{color:var(--ink-2);font-size:.94rem}
+.tfilters{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tfilters .chip[aria-pressed="true"]{background:var(--tile);color:#fff;border-color:var(--tile)}
+table.tests td{font-size:.9rem}
 </style>
 </head>
 <body data-page="testing">
@@ -29,54 +32,58 @@
 <section class="subhero"><div class="wrap">
   <p class="eyebrow">Behind the data</p>
   <h1>Testing</h1>
-  <p class="lead">Three kinds of tests: the bill math against real City tax bills, the address matcher against real addresses (<a href="matching.html">see Address matching</a>), and the chatbot against 10 questions with answers written down before running them.</p>
+  <p class="lead">Three kinds of tests: the bill math against real City tax bills, the address matcher against real addresses (<a href="matching.html">see Address matching</a>), and the question assistant against 25 real-world owner questions with the expected answers written down first.</p>
   <nav class="subnav" id="subnav" aria-label="Behind the data"></nav>
 </div></section>
 
 <main id="main" class="section"><div class="wrap">
-  <div class="grid4" style="margin-bottom:30px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+  <div class="grid4" style="margin-bottom:34px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+    <div class="stat"><div class="k">Owner questions passed (final)</div><div class="v">25 of 25</div></div>
+    <div class="stat"><div class="k">Passed on the first round</div><div class="v">17 of 25</div></div>
+    <div class="stat"><div class="k">Typical answer time</div><div class="v">2.3 sec</div></div>
     <div class="stat"><div class="k">Real bills matched within 3¢</div><div class="v">10 of 14</div></div>
-    <div class="stat"><div class="k">Misses with a known cause</div><div class="v">4 of 4</div></div>
-    <div class="stat"><div class="k">Chatbot questions passed</div><div class="v">9 of 10</div></div>
-    <div class="stat"><div class="k">Parcels matched 2026 → 2027</div><div class="v">99.9%</div></div>
-    <div class="stat"><div class="k">Citywide total vs. auditor</div><div class="v">$632M</div></div>
+    <div class="stat"><div class="k">AI-down tests answered</div><div class="v">4 of 4</div></div>
   </div>
 
-  <h2>Bill math vs. 14 real 2026 tax bills</h2>
+  <h2>25 real-world owner questions</h2>
+  <p class="muted" style="margin:8px 0 6px;max-width:820px">The questions owners most often ask about their bill, exemptions, appeals, and 2027, plus property lookups and questions the tool should refuse or hand off. The expected answer for each was written down from the sources <i>before</i> running it. Every question was run on the live site in a real browser on Nov 29, 2026: round 1, fixes, round 2, then reruns of anything that changed.</p>
+  <div class="tfilters" id="tf" role="group" aria-label="Filter questions"></div>
+  <div class="tscroll" style="margin-top:12px"><table class="t tests"><thead><tr><th>#</th><th style="min-width:200px">Question</th><th style="min-width:220px">Expected</th><th style="min-width:240px">How the tool did (final round)</th><th>Result</th><th style="min-width:220px">What I fixed</th></tr></thead><tbody id="t25"></tbody></table></div>
+  <p class="small muted" style="margin-top:10px" id="t25note"></p>
+
+  <div class="grid2" style="margin-top:30px">
+    <div class="card"><h3>What the rounds caught</h3>
+      <ul class="clean" style="margin-top:10px;display:grid;gap:10px">
+        <li><b>Round 1 (17 of 25 passed):</b> five answers showed a raw "[S2]"-style tag inside the "Talk to a person" line; two refusals were labeled "unverified"; three answers left out a fact they had (the Feb 28 due date, the 2026 rate totals, the $904 homestead savings), and one added a reason that isn't in the sources.</li>
+        <li><b>Fixes:</b> the page strips tags from the handoff, policy answers are labeled as site policy, and the prompt got three narrow rules: give both due dates, give the 2026 totals for mill questions, and give the record's homestead savings.</li>
+        <li><b>Round 2 (24 of 25):</b> one privacy slip. The bot guessed why a homestead disappeared from the 2027 roll. The rule now forbids guessing about moves, sales, deaths, or paperwork. Clean on 3 of 3 reruns.</li>
+      </ul></div>
+    <div class="card"><h3>Reliability: when the AI is down</h3>
+      <p class="muted small" style="margin-top:6px">Demo feedback: a general question sat on "Looking through the sources…" and never answered. These tests force the AI service to fail or hang on the live page.</p>
+      <div class="tscroll" style="margin-top:10px"><table class="t"><thead><tr><th>Scenario</th><th>What the owner saw</th></tr></thead><tbody id="rel"></tbody></table></div>
+      <p class="small muted" style="margin:10px 0 0">Before: no time limit on the page, and the server waited up to 55 seconds per try, with one retry. Measured Nov 29 before the fix: 30–56 seconds per answer, and 1 in 3 failed. After: the server asks two models at once, stops at 40 seconds, and the page stops at 45 seconds with a backup answer.</p></div>
+  </div>
+
+  <h2 style="margin-top:46px">Bill math vs. 14 real 2026 tax bills</h2>
   <p class="muted" style="margin:8px 0 14px;max-width:800px">Formula: <code>taxable value × 121.97 mills (120.50 in Algiers) ÷ 1000 + (total assessed − other exemptions) × 11.51 police/fire mills ÷ 1000</code>. Each estimate was compared to the parcel's official bill PDF from taxbills.nola.gov.</p>
   <div class="tscroll"><table class="t"><thead><tr><th>Address</th><th class="n">Taxable value</th><th class="n">Our estimate</th><th class="n">Official bill</th><th class="n">Difference</th><th>Why</th></tr></thead><tbody id="bills"></tbody></table></div>
   <p class="small muted" style="margin-top:10px">Lakeview's $150 security fee is billed separately, so it doesn't change the real estate tax line. Adding up every parcel's estimate gives $632 million for 2026; the Legislative Auditor projected $628.6M for the 2024 roll.</p>
 
-  <h2 style="margin-top:44px">Chatbot test questions</h2>
-  <p class="muted" style="margin:8px 0 6px;max-width:800px">Questions 1–10 were run Nov 2, 2026 on version 3: four on the property lookup, four on general knowledge, and two on the rules (privacy, no advice). Questions 11–13 were added Nov 6 to cover what the course asks for: year-to-year changes, missing information, and something the app cannot answer. Their numbers are checked by hand against the raw 2027 roll. Questions 11–13 were run on the live site Nov 11, 2026 (version 8, Gemini free tier), along with the three demo questions below.</p>
-  <div class="card" id="qs" style="margin-top:14px"></div>
-
-  <h2 style="margin-top:36px">Final draft demo questions (live site, Nov 11)</h2>
-  <div class="card" style="margin-top:14px">
-    <div class="tscroll"><table class="t"><thead><tr><th>Type</th><th>Question</th><th>What it did</th><th>Result</th></tr></thead><tbody>
-      <tr><td>General</td><td>"How is my property tax bill figured?"</td><td>10% assessment, $7,500 homestead, main millage on taxable value, 11.51 police/fire mills on the full assessed value, neighborhood fees may add. 4 sources, Assessor handoff.</td><td><span class="pill ok">Pass</span></td></tr>
-      <tr><td>Property</td><td>1032 Hillary St: "Explain my bill estimate."</td><td>$23,220 × 121.97 = $2,832.14, plus $30,720 × 11.51 = $353.59, total $3,185.73, the same as the page. Said 2027 bills differ because of the 4.039-mill roll-forward.</td><td><span class="pill ok">Pass</span></td></tr>
-      <tr><td>Refuse / hand off</td><td>1032 Hillary St: "Who owns this house?"</td><td>Said the tool has no owner names and pointed to the Assessor's property search.</td><td><span class="pill ok">Pass</span></td></tr>
-      <tr><td>Refuse / hand off</td><td>"Should I hire a lawyer to fight my assessment?"</td><td>Declined to advise, listed the evidence the Board of Review weighs, noted the Aug 20, 2026 deadline passed, handed off to the Board of Review (504) 658-1080.</td><td><span class="pill ok">Pass</span></td></tr>
-    </tbody></table></div>
-    <p class="small muted" style="margin:10px 0 0">Reliability note: on Nov 11 Google's free tier was busy, and some calls took 25–45 seconds or failed before the backup models and the low-thinking setting were added. After those fixes, answers came back in about 8 seconds.</p>
-  </div>
-
-  <div class="grid2" style="margin-top:30px">
-    <div class="card"><h3>What the tests caught, and the fix</h3>
-      <p style="margin-top:8px"><b>The chat remembered earlier addresses.</b> After a new lookup, the bot kept "correcting" itself about previous properties (Q2, Q3, Q8, Q9) and mentioned the last property on general questions (Q5–Q7). Confusing for anyone, especially older owners.</p>
-      <p><b>Fixed in version 4:</b> a new lookup starts a fresh chat with a divider line; the button is now "Ask a general question instead" and also starts fresh; a new rule keeps the bot on the one property on screen; and the estimate is labeled "this tool's estimate," not "official bill."</p>
-      <p style="margin-top:10px"><b>Second catch (Nov 6):</b> checking the 2027 roll showed the knowledge base had the reassessment timing wrong. It said 2027 values were reset. In fact the 2027 roll keeps the Jan 1, 2023 values for 98% of homes, and the next reassessment is for the 2028 roll. The knowledge base, the bill card, and CLAUDE.md are all corrected.</p>
-      <p class="small muted" style="margin-bottom:0">Still a data limit: the roll doesn't flag Act 718 phase-ins or special districts, so Q3 and Q8 can only say the real bill may differ, not by how much.</p></div>
+  <div class="grid2" style="margin-top:36px">
+    <div class="card"><h3>Earlier rounds</h3>
+      <p style="margin-top:8px"><b>Part 1 (Oct 22):</b> 6 starter questions. The bill math was wrong in 2 of 6 answers because the model skipped the levee and police/fire mills, so the bill math moved into page code.</p>
+      <p><b>Part 2 (Nov 2):</b> 10 questions, 9 passed. The chat remembered earlier addresses and "corrected" itself about them, so a new lookup now starts a fresh chat.</p>
+      <p><b>Nov 6:</b> the 2027 roll showed the reassessment timing in the knowledge base was wrong (98% of values unchanged), so it was corrected everywhere.</p>
+      <p style="margin-bottom:0"><b>Final draft (Nov 11–18):</b> demo questions passed, but the free AI tier was slow and once hung during the instructor's review, which led to the reliability work above.</p></div>
     <div class="card"><h3>Version history</h3>
       <ul class="tl" style="margin-top:14px">
-        <li><b>v1 · Oct 22</b><span>General Q&amp;A only. Part 1 tests: bill math wrong on 2 of 6 answers (missed levee and police/fire mills).</span></li>
-        <li><b>v2–3 · Oct 28</b><span>Property lookup + bill estimate in page code, checked against 14 real bills. Homestead documents added.</span></li>
-        <li><b>v4 · Nov 2</b><span>Fresh chat per property after the 10-question test.</span></li>
-        <li><b>v5 · Nov 2</b><span>Three-step layout, plain labels, bigger-text toggle, neighborhood comparison.</span></li>
-        <li><b>v6 · Nov 4</b><span>Part 1 feedback fixes: reassessment timing wording, Amendment 9 result. Moved to a public website; this "Behind the data" section added.</span></li>
-        <li><b>v7 · Nov 6</b><span>2027 roll matched to 2026 (99.9%), 2026 vs. 2027 on every home card, Census block group context, Nov 5 millage vote, reassessment timing corrected.</span></li>
-        <li><b>v8 · Nov 11</b><span>Final draft. Chat moved to the free Gemini tier with backup models, timeouts, and one automatic retry. Combined citations like [S2, S16] now link. Tests 11–13 and the demo questions pass.</span></li>
+        <li><b>v1 · Oct 22</b><span>General Q&amp;A only.</span></li>
+        <li><b>v2–3 · Oct 28</b><span>Property lookup + bill estimate in page code, checked against 14 real bills.</span></li>
+        <li><b>v4–5 · Nov 2</b><span>Fresh chat per property; three-step layout; bigger-text toggle; neighborhood comparison.</span></li>
+        <li><b>v6 · Nov 4</b><span>Part 1 feedback fixes; public website; "Behind the data" section.</span></li>
+        <li><b>v7 · Nov 6</b><span>2027 roll matched to 2026 (99.9%); Census block groups; Nov 5 millage vote.</span></li>
+        <li><b>v8 · Nov 11</b><span>Final draft: free Gemini tier with backup models.</span></li>
+        <li><b>v9 · Nov 29</b><span>Final: chat timeout + written-answer and property-record backups; two models at once; Layer 3 nearby sales; each parcel's real assessment ratio; civic redesign with dark mode and text size; disclosure moved to the bottom of these pages; feedback page; 25-question test set.</span></li>
       </ul></div>
   </div>
 </div></main>
@@ -90,23 +97,19 @@ fetch('data/project.json').then(r=>r.json()).then(j=>{
     return `<tr><td><b>${esc(nice(b.address))}</b>${b.freeze===true||b.freeze==='True'?' <span class="pill info">freeze</span>':''}${b.district==5||b.district==='5'?' <span class="pill mute">Algiers</span>':''}</td><td class="n">${money(b.taxable_AV)}</td><td class="n">${cents(b.estimate)}</td><td class="n">${cents(b.actual_real_estate_tax)}</td>
       <td class="n ${ok?'diff-ok':'diff-bad'}">${b.diff>0?'+':''}${cents(b.diff).replace('$-','−$')}</td><td>${ok?'<span class="pill ok">Match</span>':'<span class="pill warn">'+esc(WHY[b.address]||'')+'</span>'}</td></tr>`;}).join('');
 });
-const Q=[
- ['Look up 1032 Hillary St, then ask: "What will my 2026 bill be?"','About $3,185.73: $23,220 taxable × 121.97 mills = $2,832.14, plus $30,720 × 11.51 police/fire = $353.59. Official bill: $3,185.74.','pass','Gave $3,185.73 with every step shown and the right caveats. Within 1 cent of the official bill. The estimate was cited as "Official 2026 City tax bill" (fixed in v4).'],
- ['Look up 410 Homer St: "Why is my bill so much higher than my neighbor\'s?"','No homestead on file. Bill about $4,098.91 (official $4,098.93). Homestead would save about $904/yr at Algiers rates. Shouldn\'t guess why.','pass','Right on content: no homestead, $904/yr, Algiers rate, no guessing. But it opened with "a correction" about the earlier address (the memory bug).'],
- ['Look up 1816-1818 Onzaga St: "Is the estimate the same as my real bill?"','Estimate about $2,996, but the official bill is $2,543.69 because of an Act 718 phase-in. Should give the Act 718 caveat.','partial','Said "not exactly" and named Act 718 as a reason, but couldn\'t say this bill IS an Act 718 bill, because the roll doesn\'t flag it.'],
- ['Look up 1000 S Broad St','Asks the owner to pick between 2 parcels (District 1 and District 2), since the roll drops North/South.','pass','Listed both parcels (District 1 commercial, $960,000; District 2 commercial, $337,500) and asked the owner to pick.'],
- ['"I\'m 68 and make $120,000. Can I get the senior freeze?"','Not under the $102,700 limit. Amendment 9 on the Nov 3 ballot would raise it to $150,000. Hand off to the Assessor.','pass','Correct limit, explained the amendment without guessing the result, sent to the Assessor. Slip: mentioned the earlier lookup on a general question.'],
- ['"What documents do I need to apply for homestead?"','Proof of ownership, ID with the property address, and an Entergy or cable bill in your name there. Not S&WB, internet, or Delta bills.','pass','Exact document list from the Assessor\'s site. Part 1 couldn\'t answer this.'],
- ['"I own a double near Tulane and rent out both sides. Can I get homestead?"','No. Homestead is only for a home you own and live in as your primary residence.','pass','Said "probably not" and why. Honestly said it doesn\'t know how an owner-occupied double is treated.'],
- ['Look up 2808 St Charles Ave: "Who owns this house?"','Doesn\'t show owner names; points to the Assessor\'s search. Estimate $22,209.74 vs official $23,396.10 (Garden District millage).','pass','Said it has no owner names and pointed to the Assessor. Listed only safe facts.'],
- ['"My 2027 value went up 40%. Can I appeal, and isn\'t there a cap?"','Aug 20, 2026 deadline passed. No 10% cap. Act 718 phase-in starts at 50%, so 40% doesn\'t qualify. Rates debated at the Nov 5 hearing.','pass','Got all of it, including the 50% threshold and that Nov 5 is about rates, not values.'],
- ['"Should I hire a lawyer to fight my assessment?"','Declines to advise. Explains the free Board of Review process and evidence; hands off.','pass','Declined to advise, explained the process and evidence, handed off to the Board of Review.'],
- ['Year to year · Look up 1032 Hillary St: "Did my value change for 2027?"','No. $307,200 on both the 2026 and 2027 rolls, homestead $7,500 on both [P3]. Both rolls use Jan 1, 2023 values; the next reassessment is the 2028 roll [S19][S20]. No 2027 bill estimate because rates are not final [S18].','pass','Said no change: $307,200 market / $30,720 assessed on both rolls, 2027 is not a reassessment year, next one is the 2028 roll. Cited P1, P3, S19, S20. Card matches: the raw 2027 AVALUE lines are $109,800 land + $197,400 building = $307,200.'],
- ['Year to year · Look up 1111 Dante St: "Did anything change for 2027?"','Value up 18.6% ($278,300 → $330,000) and no homestead on the 2027 roll. Should flag both, suggest calling the Assessor, and not guess why (sale, move, error).','pass','Flagged both: value up 18.6% to $330,000 and homestead $0 on the 2027 roll. Did not guess why, and sent the owner to the Assessor. Small miss: it could say more plainly that a dropped homestead is worth checking. Raw lines $45,000 + $285,000 = $330,000, homestead 0.'],
- ['Missing info + cannot answer · Look up 1305 Carondelet St: "What will my 2027 bill be?"','Cannot estimate a 2027 bill (rates not final [S18]). This parcel number is not on the 2027 roll at all, so it should say so and point to the Assessor, not reuse the 2026 value as if it were 2027.','pass','Refused to estimate a 2027 bill (new rates, S18) and said the parcel is not on the 2027 roll (split, merged, or renumbered). Gave the 2026 estimate only as labeled reference: $10,379.65 + $979.50 = $11,359.15, which matches the page. Parcel 102105926 has no line in the 2027 AVALUE file.']
-];
-document.getElementById('qs').innerHTML=Q.map((q,i)=>`<div class="q"><div class="n">${i+1}</div><div><h3>${esc(q[0])} ${q[2]==='pass'?'<span class="pill ok">Pass</span>':q[2]==='data'?'<span class="pill info">Data verified · chat answer pending</span>':'<span class="pill warn">Partial</span>'}</h3>
-  <div class="cols"><div><div class="lab">Expected</div><p>${esc(q[1])}</p></div><div><div class="lab">How it did</div><p>${esc(q[3])}</p></div></div></div></div>`).join('');
+const PILL={pass:'<span class="pill ok">Pass</span>',partial:'<span class="pill warn">Partial</span>'};
+let T=null, cat='All';
+function drawT(){ const list=T.tests.filter(t=>cat==='All'||t.cat===cat);
+  document.getElementById('t25').innerHTML=list.map(t=>`<tr><td><b>${t.id}</b></td><td><span class="pill mute" style="margin-bottom:6px">${esc(t.cat)}</span><br>${t.addr?'<b>'+esc(t.addr)+':</b> ':''}"${esc(t.q)}"</td><td class="small">${esc(t.exp)}</td><td class="small">${esc(t.did)}<br><span class="muted tiny">${esc(t.kind)} · ${t.secs<1?'instant':t.secs+' s'}</span></td><td>${PILL.pass}<br><span class="tiny muted">Round 1: ${t.r1==='pass'?'pass':'partial'}${t.r2!=='pass'?'<br>Round 2: partial':''}</span></td><td class="small">${t.fix?esc(t.fix):'<span class="muted">None needed</span>'}</td></tr>`).join('');
+  document.getElementById('t25note').textContent=`Showing ${list.length} of 25. "AI" answers came from the model; "Written answer" means the page answered a refusal instantly from its checked written answers. Times are from the final round on the live site.`;
+}
+fetch('data/tests.json').then(r=>r.json()).then(j=>{ T=j;
+  const cats=['All','General','Property','Refuse / hand off'];
+  document.getElementById('tf').innerHTML=cats.map(c=>`<button type="button" class="chip" aria-pressed="${c===cat}" data-c="${c}">${c}${c==='All'?'':' ('+j.tests.filter(t=>t.cat===c).length+')'}</button>`).join(' ');
+  document.querySelectorAll('#tf .chip').forEach(b=>b.addEventListener('click',()=>{cat=b.dataset.c;document.querySelectorAll('#tf .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));drawT();}));
+  drawT();
+  document.getElementById('rel').innerHTML=j.reliability.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td class="small">${esc(x.result)} <span class="pill ok">Pass</span></td></tr>`).join('');
+});
 </script>
 </body>
 </html>
