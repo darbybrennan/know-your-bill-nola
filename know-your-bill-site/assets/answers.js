@@ -92,7 +92,7 @@ Every property must be reassessed at least every four years [S3]. The last reass
 - The Board of Review looks at your property's recent sale price, recent sales of similar nearby properties, and a real estate professional's opinion [S1].
 - You don't need a lawyer to file. Owners can appeal online at nolaassessor.com or with four paper copies of the Board's form [S6].
 - If your concern is the tax **rate**, not your value, rates are set by taxing bodies at public hearings [S2][S3].`,
-  h:'Board of Review / City Council, (504) 658-1080. For legal advice, a licensed attorney.' },
+  h:'Board of Review / City Council, (504) 658-1080. For free legal help if you qualify: Southeast Louisiana Legal Services, (504) 529-1000.' },
 { id:'renter', refuse:true, q:'I rent. Will my rent go up?',
   k:['i rent','renter','tenant','my landlord','my rent','apartment','lease'],
   a:`This tool is built for property owners, so it can't say what your landlord will charge or whether your rent will change.`,
