@@ -146,8 +146,6 @@ Review: ${txt('q7')}`;
   }
   d.scrollIntoView({behavior:'smooth',block:'start'});
 });
-document.getElementById('share').hidden=true;
-});
 document.getElementById('share').addEventListener('click',()=>{ navigator.share({title:'Know Your Bill NOLA feedback',text:msg}).catch(()=>{}); });
 document.getElementById('copy').addEventListener('click',()=>{ (navigator.clipboard?navigator.clipboard.writeText(msg):Promise.reject()).then(()=>{document.getElementById('copied').textContent='Copied. Paste it into a text or email.';}).catch(()=>{document.getElementById('copied').textContent='Couldn\'t copy automatically. Select the text above and copy it.';}); });
 </script>
