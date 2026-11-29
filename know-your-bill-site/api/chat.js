@@ -25,9 +25,17 @@ function limited(ip) {
 }
 
 function parseJson(text) {
-  try { return JSON.parse(text); } catch (e) {}
+  text = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  try { const j = JSON.parse(text); if (j && typeof j.answer === 'string') return j; } catch (e) {}
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
-  if (a >= 0 && b > a) { try { return JSON.parse(text.slice(a, b + 1)); } catch (e) {} }
+  if (a >= 0 && b > a) { try { const j = JSON.parse(text.slice(a, b + 1)); if (j && typeof j.answer === 'string') return j; } catch (e) {} }
+  // Cut-off or malformed JSON: pull out the fields we can read
+  const field = k => { const m = text.match(new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)')); if (!m) return ''; try { return JSON.parse('"' + m[1] + '"'); } catch (e) { return m[1]; } };
+  const answer = field('answer');
+  if (answer) {
+    const tags = [...new Set((answer.match(/\b[SPCM]\d+\b/g) || []))];
+    return { answer, sources: tags, handoff: field('handoff'), confident: false, repaired: true };
+  }
   return { answer: text, sources: [], handoff: '', confident: false };
 }
 
@@ -44,7 +52,7 @@ async function timed(url, opts, ms) {
 
 // One Gemini call. Resolves {ok:true,text,model} or rejects with a short error string.
 async function geminiOnce(key, model, system, contents, ms, low) {
-  const cfg = { maxOutputTokens: 1000, temperature: 0.3, responseMimeType: 'application/json' };
+  const cfg = { maxOutputTokens: 2048, temperature: 0.3, responseMimeType: 'application/json' };
   if (low) cfg.thinkingConfig = { thinkingLevel: 'low' };
   const r = await timed('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },

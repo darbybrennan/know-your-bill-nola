@@ -5,6 +5,7 @@
 <title>Sources and Method · Know Your Bill NOLA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem("kyb-theme")||"light",s=localStorage.getItem("kyb-size")||(localStorage.getItem("kyb-big")==="1"?"l":"m"),d=document.documentElement;d.dataset.theme=(t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light";if(s!=="m")d.dataset.size=s;}catch(e){}})();</script>
 <link rel="stylesheet" href="assets/site.css">
 <style>
 .arch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
@@ -30,7 +31,7 @@
   <nav class="subnav" id="subnav" aria-label="Behind the data"></nav>
 </div></section>
 
-<main class="section"><div class="wrap">
+<main id="main" class="section"><div class="wrap">
   <h2 style="margin-bottom:14px">How it's built</h2>
   <div class="arch">
     <div><b>1 · Address → parcel</b><span>The matcher runs in your browser and loads only the slice of the roll for that street's first letter. Your address never leaves the page.</span></div>

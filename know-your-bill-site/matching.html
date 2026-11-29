@@ -5,6 +5,7 @@
 <title>Address Matching · Know Your Bill NOLA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem("kyb-theme")||"light",s=localStorage.getItem("kyb-size")||(localStorage.getItem("kyb-big")==="1"?"l":"m"),d=document.documentElement;d.dataset.theme=(t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light";if(s!=="m")d.dataset.size=s;}catch(e){}})();</script>
 <link rel="stylesheet" href="assets/site.css">
 <style>
 .pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;counter-reset:s}
@@ -36,7 +37,7 @@
   <nav class="subnav" id="subnav" aria-label="Behind the data"></nav>
 </div></section>
 
-<main class="section"><div class="wrap">
+<main id="main" class="section"><div class="wrap">
   <div class="grid3" style="margin-bottom:30px">
     <div class="stat"><div class="k">Hand-picked test addresses found</div><div class="v">12 of 13</div></div>
     <div class="stat"><div class="k">Non-properties correctly rejected</div><div class="v">3 of 3</div></div>
