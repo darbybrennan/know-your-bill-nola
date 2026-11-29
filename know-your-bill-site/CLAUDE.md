@@ -4,7 +4,7 @@
 >
 > **Project:** Final project, AI & Real Estate (SRED 4935), Tulane, Fall 2026 · **Owner:** Darby Brennan
 > **Course name for the project:** NOLA Assessment Navigator · **Product name:** Know Your Bill NOLA
-> **Last updated:** Nov 11, 2026 (Final Draft: free chat routes, Layers 1–2 live, Layer 3 status, leftover 2027 wording fixed)
+> **Last updated:** Nov 29, 2026 (Final v9: chat timeout + written-answer backup, two models at once, Layer 3 nearby sales, real assessment ratio, civic redesign with dark mode, 25-question test set, human backup plan)
 
 ---
 
@@ -13,14 +13,17 @@
 - **Product:** a plain-English chatbot for New Orleans property owners.
 - **Live website (public, no sign-in):** https://know-your-bill-nola-know-your-bill.vercel.app/
   - Repo: github.com/darbybrennan/know-your-bill-nola (site files in `know-your-bill-site/`; Vercel Root Directory = that folder).
-  - Chat runs through `api/chat.js` (Vercel function). It tries free routes first: Vercel AI Gateway, then Google Gemini (`GEMINI_API_KEY`), then Anthropic (`ANTHROPIC_API_KEY`). Rules + KB live server-side in `api/_prompt.js`. See §5.
+  - Chat runs through `api/chat.js` (Vercel function): Google Gemini free tier first (`GEMINI_API_KEY`, two models raced in parallel, 40 s budget), then Vercel AI Gateway, then Anthropic (`ANTHROPIC_API_KEY`). Rules + KB live server-side in `api/_prompt.js`. Written backup answers live in `assets/answers.js`. See §5.
 - **Old artifact version (kept for history):** https://claude.ai/artifact/Y1STBAZpBpHdWU68LE76cU
 - **Part 2 report:** "Know Your Bill NOLA — Part 2" doc, https://claude.ai/artifact/MPN557EobZ4EGGcejoG7rR
 - **Site pages:**
-  - `index.html`: the tool (address lookup → big bill number + value→taxable→bill strip → "Things to check" → neighborhood compare → chat → contacts).
-  - "Behind the data" section: `data.html` (6 interactive EDA charts + neighborhood explorer + Excel checks), `dictionary.html` (searchable 115-field dictionary), `matching.html` (method, live matcher demo, 16-address + 4,299-STR tests, Census Geocoder check), `outside-data.html` (STR API + map, Census block groups, sales-ratio study), `testing.html` (14 real bills, 13 test questions, version history), `sources.html` (architecture, how the AI model works, rules, S1–S20, C1, data sources).
-  - Shared `assets/site.css` (design tokens) and `assets/site.js` (header, footer, bigger-text toggle, `KYB.nice()` address title-casing).
-  - Data: `data/b_*.json` (roll buckets; 2026 fields 0–22, 2027 fields 23–26, block group 27), `data/nbhd.json`, `data/bg.json` (Census block groups), `data/eda.json` (chart data incl. 2026→2027 and sales ratio, STR points), `data/project.json` (dictionary, match tests, bill check, geocoder sample).
+  - `index.html`: the tool (hero + address lookup → common-question tiles → big bill number + value→taxable→bill strip with the parcel's real assessment ratio → "Things to check" + 2026 vs 2027 → Market context: recent sales nearby, neighborhood compare, Census → chat → Get help (government offices + free counseling/legal aid) → feedback link).
+  - `feedback.html`: 5-question tester form; builds a message the tester sends by text/email (nothing stored by the site).
+  - "Behind the data" section: `data.html` (6 interactive EDA charts + neighborhood explorer + Excel checks), `dictionary.html` (searchable 115-field dictionary), `matching.html` (method, live matcher demo, 16-address + 4,299-STR tests, Census Geocoder check), `outside-data.html` (STR API + map, Census block groups, sales-ratio study), `testing.html` (25-question owner test set from `data/tests.json`, AI-down reliability tests, 14 real bills, version history), `sources.html` (architecture, how the AI model works, rules, S1–S20, C1, data sources).
+  - Shared `assets/site.css` (light + dark tokens, three text sizes) and `assets/site.js` (utility bar, header/nav, **Viewing options** menu for text size + light/dark/auto, footer, the disclosure box at the bottom of every Behind-the-data page, chart theming, `KYB.nice()`). Each page's `<head>` has a tiny inline script that applies the saved theme/size before paint.
+  - `assets/answers.js`: 16 written answers checked against the KB (same source tags) + `KYB_matchAnswer()`; used instantly for starter questions and refusals, and as the fallback when the AI fails.
+  - Data: `data/b_*.json` (roll buckets; 2026 fields 0–22, 2027 fields 23–26, block group 27), `data/nbhd.json`, `data/bg.json` (Census block groups), `data/eda.json` (chart data incl. 2026→2027 and sales ratio, STR points), `data/project.json` (dictionary, match tests, bill check, geocoder sample), `data/sales.json` (Layer 3 recent sales by subdivision, built by `tests/build_sales.py`), `data/tests.json` (25-question results).
+  - `tests/`: `tests25.json` (questions + expected answers), `run25.js` (runs them on the live site with Playwright), `fallback.js` (forces the AI to fail/hang), raw results.
 - **Privacy rule for public pages:** owner names, contact names, and mailing addresses never appear, including in data dictionary examples (redacted in `project.json`).
 - **The bot answers only from the KB plus the one property record the user looked up.** It cannot browse the web.
 - **Bill estimates are computed by page code, not by the model.** The model is told to use the numbers exactly as given.
@@ -31,9 +34,9 @@
 | Part 1: .md + initial chatbot | Oct 25 | 10 |
 | Part 2: data, property lookup, chatbot | Nov 8 | 10 |
 | Final draft: full prototype | Nov 15 | 30 |
-| Final: tested and refined | Dec 1 | 50 |
+| Final: tested and refined | Dec 2, 11:59 PM | 50 |
 
-- **When facts change, update three places:** the `KB` string in `index.html`, the matching entry in `SOURCES`, and §2 and §8 of this file. Change all three in the same commit.
+- **When facts change, update four places:** the `KB` string in `api/_prompt.js`, any matching written answer in `assets/answers.js`, the matching entry in `SOURCES` (index.html) and the sources page, and §2 and §8 of this file. Change them in the same commit, then rerun `tests/run25.js`.
 
 ---
 
@@ -74,7 +77,7 @@ It walks them through three decisions, in this order:
 |---|---|---|
 | **1. General guidance** | How assessments, exemptions, bills, and appeals work in Orleans Parish, with sources | **Live** (website chat) |
 | **2. My property** | Type any NOLA address → assessed value, exemptions on file, and an estimated bill | **Live** (website lookup + chat) |
-| **3. Market context** | Nearby sales and neighborhood trends, so the owner can judge whether the value looks fair | **Partly live:** neighborhood compare, Census block group card, 2026 vs 2027 values, sales-ratio study. Nearby sales list planned for the Final (Dec 1). |
+| **3. Market context** | Nearby sales and neighborhood trends, so the owner can judge whether the value looks fair | **Live (Final):** recent sales in the same subdivision with roll ÷ price [M1], the home's own recent sale, neighborhood compare, Census block group card, 2026 vs 2027 values. |
 
 ---
 
@@ -245,11 +248,11 @@ Build these into the prompt and the UI. They are non-negotiable.
    - It never tells a user they personally should appeal, what their property is "really" worth, or how to file their taxes.
    - For "should I…?" questions: explain the trade-offs, then hand off.
 4. **Offer a human contact.**
-   - Every answer ends with one handoff: the single best office for the question, with a phone number or website from §2/§8.
+   - Every answer ends with one handoff: the single best office for the question, with a phone number or website from §2/§8. Real offices only (no invented help desk): Assessor, Board of Review, Treasury, LTC, plus Louisiana Fair Housing Action Center (free housing counseling) and Southeast Louisiana Legal Services (free legal aid) when the question fits. Never put source tags in the handoff.
    - The page also shows a permanent "Talk to a person" panel.
 5. **Disclose that it's a student prototype.**
-   - A persistent banner says: a student prototype, not legal or tax advice, can be wrong, verify with official offices.
-   - Never remove the banner. Never claim to be an official City or Assessor tool.
+   - A persistent utility bar on every page says: student project, not an official City site, not legal or tax advice. Every Behind-the-data page ends with a full disclosure box (moved from the top of the page in the Final, per Darby, so the data pages read professionally).
+   - Never remove either. Never claim to be an official City or Assessor tool.
 6. **Plain language.**
    - 8th-grade reading level, short sentences, under ~170 words, bullets for steps.
    - Show the math step by step whenever a bill is estimated.
@@ -269,7 +272,8 @@ Build these into the prompt and the UI. They are non-negotiable.
    - **Owner names are not in the chatbot's data files.** Keep it that way. If asked who owns a property, point to the Assessor's property search.
    - Don't guess about an owner's personal situation, such as why a home has no homestead.
 10. **Property answers** (Part 2).
-   - Cite the roll record as [P1] and the page's bill estimate as [P2].
+   - Cite the roll record as [P1], the page's bill estimate as [P2], the 2027 roll as [P3], and nearby sales as [M1]. Nearby sales are context only: never say a value is wrong or what it should be.
+   - Never guess why a homestead appeared or disappeared (no moves, sales, deaths, paperwork); say the Assessor can explain the record.
    - Use the page's numbers exactly; never recompute them.
    - Always say the estimate leaves out neighborhood fees, special-district millage, and any Act 718 phase-in, and link to the official bill.
    - Say the bill estimate uses 2026 values and 2026 rates (appraisal date Jan 1, 2023). Show 2027 roll values as [P3] when they exist, but never estimate a 2027 bill.
@@ -367,22 +371,24 @@ Each topic lists its sources and the questions owners most likely ask. These dou
 ## 5. Live chatbot (Layers 1 + 2)
 
 - **Link (submit this one):** https://know-your-bill-nola-know-your-bill.vercel.app/ — public website, no sign-in needed.
-- **Old artifact version:** https://claude.ai/artifact/Y1STBAZpBpHdWU68LE76cU (private; kept for history).
-- **How it works:**
-  - The server prompt (`api/_prompt.js`) combines the §3 rules with a KB of numbered sources (S1–S20, C1), plus the looked-up property record (P1 2026 roll, P2 page estimate, P3 2027 roll, C1 block group) when there is one.
-  - The address lookup and bill estimate run in page code (see §10), not in the model.
-  - The model returns JSON: `{answer, sources[], handoff, confident}`. The API adds `via` (which route answered).
-  - The page renders numbered citation links, a source list, a "Talk to a person" handoff, and an "unverified" label when no source matched.
-- **Model routes (`api/chat.js`, tried in order, $0 budget):**
+- **How a question is answered (Final):**
+  1. **Instant written answer** (`assets/answers.js`) for the starter/topic buttons (when no property is loaded) and for refusals and handoffs (owner names, "should I…", renters, other parishes) when the match is clear. These can't drift.
+  2. Otherwise the page sends the question (+ last 6 messages, + the one property record: P1, P2, P3, M1, C1) to `api/chat.js`.
+  3. The model returns JSON `{answer, sources[], handoff, confident}`; the API adds `via` and `ms`. A cut-off JSON is repaired server-side (answer pulled out; tags become sources).
+  4. **Fallback** if the AI fails, errors, or the page's 45 s limit hits: a property question gets a summary built from the record (`recordAnswer()`); a general question gets the closest written answer; no match gets "can't answer right now" + the Assessor. Every fallback says why.
+  - Each answer shows a tag: "AI answer", "Written answer · checked against the sources", or "From this property's record". Policy answers with no outside source say so instead of "unverified."
+- **Model routes (`api/chat.js`, $0 budget):**
 
 | # | Route | Auth / env var | Notes |
 |---|---|---|---|
-| 1 | Vercel AI Gateway (Claude models) | Deployment's OIDC token (automatic) | $5/month free, but Vercel requires a card on file; returns 403 without one, so it falls through. |
-| 2 | Google Gemini free tier | `GEMINI_API_KEY` (free key from aistudio.google.com) | Main working route. Models: `GEMINI_MODELS` (default `gemini-flash-latest,gemini-2.5-flash,gemini-flash-lite-latest,gemini-2.5-flash-lite`; falls back to the next model when one is overloaded). |
-| 3 | Anthropic API | `ANTHROPIC_API_KEY` | Only if the account has prepaid credits. |
+| 1 | Google Gemini free tier | `GEMINI_API_KEY` (free key, aistudio.google.com) | Main route. `GEMINI_MODELS` default `gemini-flash-lite-latest,gemini-flash-latest,gemini-3.5-flash,gemini-3.5-flash-lite`. The first two are **raced in parallel**; the rest are tried in order while time remains. `thinkingLevel: low`, temperature 0.3, JSON output, 2,048 max output tokens. |
+| 2 | Vercel AI Gateway | Deployment's OIDC token | Needs a card on file; returns 403 without one, so it's skipped in practice. |
+| 3 | Anthropic API | `ANTHROPIC_API_KEY` | Only if the account has credits. |
 
-- **Guardrails in code:** 30 questions per visitor per hour; only the last 6 messages, 1,500 characters each; property context capped at 3,000 characters; no chat logs stored.
-- **If the chat breaks:** POST to `/api/chat` and read `detail` in the error; it lists each route's status.
+- **Time limits:** server budget 40 s (`vercel.json` maxDuration 45); page abort 45 s; "Still working…" message at 9 s. No blind retry.
+- **Measured Nov 29:** before the fix 30–56 s per answer and 1 in 3 failed; after, median 2.3 s on the 25-question set (one outlier 25 s).
+- **Guardrails in code:** 30 questions per visitor per hour; last 6 messages, 1,500 characters each; property context capped at 3,500 characters; no chat logs stored.
+- **If the chat breaks:** POST to `/api/chat` and read `detail` and `ms`; the page will still show written answers.
 
 ---
 
@@ -422,16 +428,15 @@ The five starter questions were run in the live page; screenshots are attached s
 
 ## 7. Build notes and roadmap (for the agent)
 
-### Current (Part 2)
-- **Files:** `index.html`, `matcher.js`, `data/b_*.json` (published together as one artifact), `CLAUDE.md`. Version 1 of the page is kept as `index_v1.html`.
-- **To republish:** publish `index.html` with `matcher.js` and every `data/` file listed in `files`. Leaving them out keeps the published copies.
-- **Design (Nov 4 website):**
-  - Theme: New Orleans sidewalk street tiles: cobalt `#1E4C9A` lettering on glazed white tiles, warm cream paper `#F6F0E4`, navy ink `#16213A`, brick `#A9482A` for warnings, moss for good news.
-  - Wordmark: "KNOW YOUR BILL" + "NOLA" as letter tiles; a checkered tile band under the hero.
-  - Fonts: Zilla Slab (headings only), Public Sans (body and ALL numbers; the slab font's numerals are uneven).
-  - Light theme only (dark mode read as a coding tool to older users). Mobile-first. Bigger-text toggle on every page.
-  - Charts: Chart.js 4.4.1 (cdnjs). Map: Leaflet 1.9.4 + OpenStreetMap tiles.
-- **Keep the design tokens consistent** across future pages.
+### Current (Final, Nov 29)
+- **Deploy:** push to `main`; Vercel builds `know-your-bill-site/` automatically.
+- **Design (Final redesign):** a civic-services look. Navy utility bar (student-project note + Viewing options), white sticky header with the tile wordmark and nav (Check my bill · Ask a question · Get help · Behind the data · Give feedback), navy gradient hero with a shotgun-house skyline, white cards on warm paper, dark navy footer with official contacts.
+  - Colors: cobalt `#1E4C9A`, deep `#12305F`, ink `#14203A`, paper `#F5F3EE`, brick `#A9482A` (warnings), moss `#2E6A4E` (good news). Dark theme tokens in `site.css` under `html[data-theme="dark"]`.
+  - **Dark mode reversal:** Part 2 notes said "light only." Darby asked for dark mode in the Final; it's offered under Viewing options, default light.
+  - Fonts: Zilla Slab (headings only), Public Sans (body and ALL numbers).
+  - Text sizes: A / A+ (115%) / A++ (130%), saved per device.
+  - Charts: Chart.js 4.4.1 (cdnjs), colors follow the theme (`KYB.themeCharts`). Don't hard-code grid colors. Map: Leaflet 1.9.4 + OpenStreetMap.
+- **Keep the design tokens consistent** across future pages; new pages copy the `<head>` theme script.
 
 ### Part 2 (done Oct 28): data exploration and property lookup
 - **Decision:** artifact path with the roll preloaded as static JSON. The Assessor site blocks automated fetches, and the artifact can't call outside sites anyway.
@@ -440,19 +445,9 @@ The five starter questions were run in the live page; screenshots are attached s
   - Act 718 flag (not in the roll);
   - 2027 values (need the 2027 roll when the LTC posts it).
 
-### Final draft (Nov 15): Layer 3, market context
-- **Status Nov 11:** neighborhood compare, Census block group card, 2026 vs 2027 card, and the sales-ratio study are live. The nearby-sales list below moves to the Final.
-- Show recent nearby sales vs. the assessed value as the evidence an owner would bring to an appeal.
-- Present it as information, never as a recommendation.
-- **Sales data:** the roll's Transfer Date and Purchase Price, keeping only SALE/SALW instruments with prices over $1,000. The Verified Sale flag is useless ("N" in every row).
-- **Nearby:** same Subdivision first. Later, geocode parcels with the Census Geocoder or the City's Parcels layer (data.nola.gov v9q5-fz7t, situs address + polygon) for distance.
-- **Bring in the STR file** (§10.4) for the young-landlord path.
-- **Fix the matcher misses** (§10.3): snap Census-geocoded points to City parcel polygons for condos filed under another number.
-
-### Final (Dec 1)
-- Run the full §4 question set.
-- Log misses here.
-- Refine the prompt and the KB.
+### Final (Dec 2): done
+- Layer 3 nearby sales (§10.8), chat reliability (§5), real assessment ratio, redesign, 25-question test set (`testing.html`), human backup plan (free counseling + legal aid added to Get help), feedback page for outside testers.
+- **Still open (next version):** special-district and security-district fees (needs the City parcel map join), Act 718 flag (not in the roll), condo matching (snap geocoded points to parcel polygons), STR data in the chatbot for the young-landlord path, distance-based "nearby" instead of same subdivision.
 
 ---
 
@@ -480,6 +475,10 @@ The five starter questions were run in the live page; screenshots are attached s
 | S18 | FOX 8, Nov 5, 2026 — Council approves partial millage roll-forward (4.039 mills) | https://www.fox8live.com/2026/11/05/new-orleans-city-council-approves-millage-roll-forward-raising-taxes-slashing-budget-deficit/ |
 | S19 | Orleans Parish Assessor, July 10, 2023 release — 2024 quadrennial reassessment (values as of Jan 1, 2023; tax years 2024–2027) | https://nolaassessor.com/wp-content/uploads/sites/80/2023/07/2024-open-rolls-release.pdf |
 | S20 | Louisiana Tax Commission — Orleans 2027 tax roll files (filed Sep 4, 2026); compared with 2026 by this tool | https://stax.latax.la.gov/TaxRollsFolder/2026/ (ORLEANS{1-7}_2027_{494-501}_TAXROLL.zip) |
+| M1 | Recent sales from the 2026 roll (last transfer per parcel; SALE/SALW over $1,000, 2023–2025; grouped by subdivision; built by this tool) | `data/sales.json`, method on `outside-data.html#sales` |
+| H1 | Louisiana Fair Housing Action Center — free housing counseling incl. homestead and property tax advising, (504) 596-2100 | https://lafairhousing.org/get-help/housing-counseling/ |
+| H2 | Southeast Louisiana Legal Services — free civil legal aid for low-income homeowners (tax sales), (504) 529-1000 | https://slls.org/en/get-help |
+| H3 | NOLA 311 — 24/7 City call center, 311 or (504) 539-3266 | https://nola311.gov/about |
 | C1 | U.S. Census ACS 2020–2024 block groups + parcel crosswalk + sales-ratio study (course Box folder, Nov 2, 2026) | https://tulane.box.com/s/uvljvi3zttqd1exn878urspqxhpn9fso |
 | P3 | The parcel's line(s) on the 2027 roll (AVALUE.TXT, summed) | same as S20 |
 | P1 | Orleans Parish 2026 LTC real estate roll (one zip per district) | https://stax.latax.la.gov/TaxRollsFolder/2025/ORLEANSDISTRICT{1-7}_2026_TAXROLL.zip |
@@ -600,6 +599,21 @@ estimate = main + policeFire
 
 ---
 
+### 10.8 Layer 3: recent sales nearby (added Nov 29)
+- **Built by** `tests/build_sales.py` from the site's own roll buckets: each parcel's last recorded transfer (fields 15–17), instrument `SALE`/`SALW`, price > $1,000, dated 2023–2025 → **10,619 sales** in 447 subdivisions. Row: `[parcel, address, date, price, 2026 MV, type R/C/V]`.
+- **Page filter:** sales with roll ÷ price under 0.3 or over 2.0 are dropped as likely non-market (family transfers, partial interests): 998 dropped, 9,621 kept; 322 subdivisions have 3+ home sales. Fewer than 3 → the card says there isn't enough to compare.
+- **Check:** median roll ÷ price for the 8,597 home sales kept = **0.93**, matching the course sales-ratio study (0.933). Commercial 0.92 (280 sales); vacant land 0.69 (744).
+- **Limits:** only each parcel's latest sale; no size/condition adjustment (the roll has no usable square footage); sales unverified. Always labeled context, not proof.
+
+## 12. Final draft demo feedback and what changed (Nov 29, 2026)
+
+| Feedback (Nov 18 demo) | What changed |
+|---|---|
+| General question stuck on "Looking through the sources…" with no answer | Two Gemini models raced in parallel, 40 s server budget, 45 s page limit, written-answer and property-record fallbacks. Median answer 2.3 s; 4 of 4 forced-failure tests still answer. |
+| Blanket "assessed at about 10%" label wrong (City Hall implies 14.3%) | `ratioInfo()` computes each parcel's ratio from land/building assessed values: "assessed at 14.3% (land 10%, building 15%)", frozen parcels labeled. The chat gets the ratio too. |
+| Prioritize reliable general guidance, property answers, refusal/handoff | 16 written answers back up general guidance; refusals answered instantly from them; property fallback built from the record; free counseling + legal aid handoffs added. 25-question set: 17/25 → 24/25 → 25/25. |
+| Add Layer 3 where possible | Recent sales nearby card (§10.8). |
+
 ## 11. Part 1 instructor feedback and what changed (Nov 4, 2026)
 
 | Feedback | Status | Where |
@@ -665,3 +679,11 @@ estimate = main + policeFire
   - Layers 1–2 marked live; Layer 3 marked partly live.
   - Ran test questions 11–13 and the demo trio (general question, property lookup, refusal/handoff) on the live site; results on `testing.html`.
 - **Nov 18, 2026** — Added a "How the AI model works" section to `sources.html`: the 4-step request flow, what the model sees about a home (P1/P2/P3/C1), what it can't do, and model settings (Gemini fallbacks, temperature 0.3, low thinking, JSON output, time limits, rate limit).
+- **Nov 29, 2026** — Final (v9):
+  - Chat reliability: Gemini models raced in parallel, 40 s/45 s limits, cut-off JSON repair, written-answer (`assets/answers.js`) and property-record fallbacks, clearer answer labels.
+  - Layer 3: recent sales nearby (`data/sales.json`, §10.8), passed to the chat as [M1].
+  - Real assessment ratio per parcel (demo feedback: City Hall 14.3%).
+  - Redesign: civic look, Viewing options (text size + dark mode), disclosure box at the bottom of Behind-the-data pages, feedback page.
+  - Fixed mismatched numbers ($244,800 vs $244,900 median homestead value; stale "9 of 10", "8 seconds", "final version" lines).
+  - 25-question owner test set run on the live site (17/25 → 24/25 → 25/25) + 4 AI-down tests; results on `testing.html`, scripts in `tests/`.
+  - Get help: Louisiana Fair Housing Action Center, Southeast Louisiana Legal Services, NOLA 311.
