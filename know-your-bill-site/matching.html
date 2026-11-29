@@ -79,7 +79,7 @@
   <h2 style="margin:40px 0 6px">Cross-check with the Census Geocoder</h2>
   <div class="figrow" style="margin-top:14px">
     <div><p>I sent the 258 misses (the 251 above plus my hand-test misses) to the U.S. Census Geocoder batch API. If the Census couldn't find them either, the problem would be bad input. Instead, <b id="gm">234</b> came back as real addresses with coordinates.</p>
-      <p><b>So the misses are about how the roll numbers parcels, not about bad addresses.</b> Next step for the final version: snap those geocoded points to the City's parcel map to catch condo towers filed under one number.</p>
+      <p><b>So the misses are about how the roll numbers parcels, not about bad addresses.</b> Known limit: catching these would mean snapping the geocoded points to the City's parcel map, for condo towers filed under one number.</p>
       <p class="small muted">API: <code>geocoding.geo.census.gov/geocoder/locations/addressbatch</code> (free, no key).</p></div>
     <div class="tscroll" style="max-height:340px;overflow:auto"><table class="t"><thead><tr><th>Address sent</th><th>Census result</th></tr></thead><tbody id="geo"></tbody></table></div>
   </div>

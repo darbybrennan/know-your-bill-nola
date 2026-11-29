@@ -50,7 +50,7 @@
 
   <div class="card chartcard">
     <h3>3 · What a typical owner's home is worth</h3>
-    <p class="take">The median homesteaded home is valued at <b>$244,800</b> on the roll, about $50,000 under the Census median of $296,400. That gap makes sense: roll values date to Jan 2023, and the Census number is what owners think their home is worth. Hover a bar for the count.</p>
+    <p class="take">The median homesteaded home is valued at <b>$244,900</b> on the roll, about $50,000 under the Census median of $296,400. That gap makes sense: roll values date to Jan 2023, and the Census number is what owners think their home is worth. Hover a bar for the count.</p>
     <div class="chartbox"><canvas id="c3" aria-label="Distribution of homestead home values"></canvas></div>
     <p class="src"><b style="color:#16213A">■</b> band with the roll median · <b style="color:#C0663F">■</b> band with the Census median. 64,000+ homestead residential records in $50K bands; homes over $1.5M are grouped in the last bar. Census QuickFacts 2019–2023.</p>
   </div>
@@ -114,26 +114,26 @@ fetch('data/eda.json').then(r=>r.json()).then(d=>{
   new Chart(c1,{type:'bar',data:{labels:d.c1.labels.map(l=>l.replace(' (churches, schools, govt, nonprofits)','')),datasets:[
     {label:'Share of market value',data:d.c1.mv,backgroundColor:MUTE,borderRadius:4},
     {label:'Share of what gets taxed',data:d.c1.tx,backgroundColor:TILE,borderRadius:4}]},
-    options:{indexAxis:'y',scales:{x:{max:80,ticks:{callback:pct},grid:{color:'#EFE7D7'}},y:{grid:{display:false}}},
+    options:{indexAxis:'y',scales:{x:{max:80,ticks:{callback:pct}},y:{grid:{display:false}}},
       plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.x}%`,afterBody:i=>'Records: '+d.c1.counts[i[0].dataIndex].toLocaleString()}}}}});
 
   new Chart(c2,{type:'bar',data:{labels:d.c2.labels,datasets:[{label:'Homes with homestead',data:d.c2.pct,
       backgroundColor:d.c2.pct.map(v=>v>=d.c2.city?TILE:'#7E9BCB'),borderRadius:4}]},
-    options:{indexAxis:'y',scales:{x:{min:0,max:70,ticks:{callback:pct,stepSize:10},grid:{color:'#EFE7D7'}},y:{grid:{display:false},ticks:{font:{size:12}}}},
+    options:{indexAxis:'y',scales:{x:{min:0,max:70,ticks:{callback:pct,stepSize:10}},y:{grid:{display:false},ticks:{font:{size:12}}}},
       plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.parsed.x}% of ${d.c2.n[c.dataIndex].toLocaleString()} homes`,afterLabel:()=>`Citywide: ${d.c2.city}%`}}}}});
 
   const lab3=d.c3.edges.slice(0,-1).map((e,i)=>i===d.c3.counts.length-1?'$1.45M+':'$'+(e/1000)+'K');
   const medIdx=Math.floor(d.c3.median/50000), cenIdx=Math.floor(d.c3.census/50000);
   new Chart(c3,{type:'bar',data:{labels:lab3,datasets:[{label:'Homestead homes',data:d.c3.counts,
       backgroundColor:d.c3.counts.map((_,i)=>i===medIdx?INK:i===cenIdx?BRICK:TILE),borderRadius:3,barPercentage:.95,categoryPercentage:.95}]},
-    options:{scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:10}},y:{grid:{color:'#EFE7D7'},title:{display:true,text:'Homes'}}},
+    options:{scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:10}},y:{title:{display:true,text:'Homes'}}},
       plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>{const k=i[0].dataIndex;return k===d.c3.counts.length-1?'$1.45M and up':`$${d.c3.edges[k]/1000}K – $${d.c3.edges[k+1]/1000}K`;},
-        label:c=>c.parsed.y.toLocaleString()+' homes',afterLabel:c=>c.dataIndex===medIdx?'Roll median $244,800 is in this band':c.dataIndex===cenIdx?'Census median $296,400 is in this band':''}}}}});
+        label:c=>c.parsed.y.toLocaleString()+' homes',afterLabel:c=>c.dataIndex===medIdx?'Roll median $244,900 is in this band':c.dataIndex===cenIdx?'Census median $296,400 is in this band':''}}}}});
 
   new Chart(c4,{type:'line',data:{labels:d.c4.bands,datasets:[
     {label:'No homestead (rentals, second homes)',data:d.c4.nohs,borderColor:BRICK,backgroundColor:BRICK,pointRadius:4,borderWidth:2.5},
     {label:'Homestead (owner lives there)',data:d.c4.hs,borderColor:TILE,backgroundColor:TILE,pointRadius:4,borderWidth:2.5}]},
-    options:{scales:{y:{min:0,max:1.6,ticks:{callback:v=>v.toFixed(1)+'%'},grid:{color:'#EFE7D7'},title:{display:true,text:'Yearly bill as % of value'}},x:{grid:{display:false},ticks:{font:{size:11}}}},
+    options:{scales:{y:{min:0,max:1.6,ticks:{callback:v=>v.toFixed(1)+'%'},title:{display:true,text:'Yearly bill as % of value'}},x:{grid:{display:false},ticks:{font:{size:11}}}},
       plugins:{legend:{position:'bottom'},tooltip:{mode:'index',intersect:false,callbacks:{label:c=>`${c.dataset.label.split(' (')[0]}: ${c.parsed.y.toFixed(2)}%`,
         afterBody:i=>{const k=i[0].dataIndex;const s=(d.c4.nohs[k]-d.c4.hs[k])/100;return `Homestead saves about ${(s*100).toFixed(2)} points`;}}}}}});
 
@@ -141,10 +141,10 @@ fetch('data/eda.json').then(r=>r.json()).then(d=>{
   const y=d.c6;
   document.getElementById('yoystats').innerHTML=[['Homes unchanged',(y.unchanged/y.n_res*100).toFixed(1)+'%'],['Went up',y.up.toLocaleString()],['Went down',y.down.toLocaleString()]].map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v" style="font-size:1.3rem">${v}</div></div>`).join('');
   new Chart(c6,{type:'bar',data:{labels:y.labels,datasets:[{label:'Homes',data:y.counts,backgroundColor:y.labels.map(l=>l.startsWith('−')||l.startsWith('0 to −')?BRICK:TILE),borderRadius:3}]},
-    options:{scales:{x:{grid:{display:false},ticks:{font:{size:11},maxRotation:40,minRotation:40}},y:{grid:{color:'#EFE7D7'},title:{display:true,text:'Homes (of the 2% that changed)'}}},
+    options:{scales:{x:{grid:{display:false},ticks:{font:{size:11},maxRotation:40,minRotation:40}},y:{title:{display:true,text:'Homes (of the 2% that changed)'}}},
       plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>'Market value change: '+i[0].label,label:c=>c.parsed.y.toLocaleString()+' homes'}}}}});
   new Chart(c5,{type:'bar',data:{labels:d.c5.edges.slice(0,-1).map(e=>e+'%'),datasets:[{label:'Frozen homes',data:d.c5.counts,backgroundColor:TILE,borderRadius:3,barPercentage:.95,categoryPercentage:.95}]},
-    options:{scales:{x:{grid:{display:false},title:{display:true,text:'How far below 10% of current value the frozen assessment sits'}},y:{grid:{color:'#EFE7D7'}}},
+    options:{scales:{x:{grid:{display:false},title:{display:true,text:'How far below 10% of current value the frozen assessment sits'}},y:{}},
       plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>`${d.c5.edges[i[0].dataIndex]}–${d.c5.edges[i[0].dataIndex+1]}% below`,label:c=>c.parsed.y.toLocaleString()+' homes'}}}}});
 });
 

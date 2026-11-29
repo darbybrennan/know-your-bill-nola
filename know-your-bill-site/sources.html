@@ -36,8 +36,8 @@
   <div class="arch">
     <div><b>1 · Address → parcel</b><span>The matcher runs in your browser and loads only the slice of the roll for that street's first letter. Your address never leaves the page.</span></div>
     <div><b>2 · Bill estimate</b><span>Computed by page code, not by AI, with the 2026 millage. Checked against 14 real bills.</span></div>
-    <div><b>3 · Question → AI model</b><span>Your question plus the one property on screen go to a small server function that calls an AI model (Google Gemini, free tier; Claude if credits are added) with fixed rules and a 20-source knowledge base.</span></div>
-    <div><b>4 · Answer with sources</b><span>The model returns an answer, source tags, and a handoff. The page turns tags into links and labels anything unsourced "unverified."</span></div>
+    <div><b>3 · Question → answer</b><span>Common questions and refusals get a written answer that has been checked against the sources, instantly. Anything else goes, with the one property on screen, to a small server function that calls an AI model (Google Gemini, free tier) with fixed rules and a 22-source knowledge base.</span></div>
+    <div><b>4 · Answer with sources, or a backup</b><span>The page turns source tags into links and labels anything unsourced "unverified." If the AI doesn't answer within 45 seconds, the page shows the closest written answer, or for a property question, a summary built straight from the record.</span></div>
   </div>
   <p class="small muted" style="margin-top:12px">Hosted on Vercel from GitHub. The API key lives only on the server. Rate-limited per visitor. Nothing typed is stored. Built with Claude Code; the project's instruction file (CLAUDE.md) is in the GitHub repo.</p>
 
@@ -56,12 +56,13 @@
         <li><b>[P1] 2026 roll:</b> address, parcel number, district, property type, market and assessed values, exemptions on file, freeze status, and the last recorded sale.</li>
         <li><b>[P2] This tool's estimate:</b> the bill math, already done by page code, with every number filled in.</li>
         <li><b>[P3] 2027 roll:</b> the 2027 values and the change from 2026, if the parcel is on that roll.</li>
+        <li><b>[M1] Recent sales nearby:</b> the property's own last sale (if 2023–2025) and the count, median price, and most recent sales in its subdivision.</li>
         <li><b>[C1] Census block group:</b> neighborhood income, ownership rate, and typical values, labeled "neighborhood, not this home."</li>
         <li><b>Never:</b> owner names. They aren't in the site's data files at all.</li>
       </ul></div>
     <div class="card"><h3>What the model can't do</h3>
       <ul class="clean" style="margin-top:8px">
-        <li><b>Browse the web.</b> It only knows the 20 sources plus the one record on screen. If they don't cover it, it's told to say "I don't know."</li>
+        <li><b>Browse the web.</b> It only knows the 22 sources plus the one record on screen. If they don't cover it, it's told to say "I don't know."</li>
         <li><b>Do the bill math.</b> Version 1 got 2 of 6 estimates wrong, so the math moved into page code. The model is told to copy the page's numbers exactly.</li>
         <li><b>Remember you.</b> Nothing is saved. A new address lookup starts a fresh chat, so two homes never mix.</li>
         <li><b>Give advice.</b> For "should I…?" questions it explains the options and hands you to the right office.</li>
@@ -70,11 +71,11 @@
 
   <div class="card" style="margin-top:20px"><h3>Model settings and backups</h3>
     <div class="tscroll" style="margin-top:10px"><table class="t"><tbody>
-      <tr><td style="width:30%"><b>Model</b></td><td>Google Gemini through the free API tier. The server tries <code>gemini-flash-latest</code> first, then newer Flash and Flash-Lite models if one is busy. It can switch to Claude if an Anthropic key with credits is added; no code change is needed.</td></tr>
+      <tr><td style="width:30%"><b>Model</b></td><td>Google Gemini through the free API tier. The server asks two models at the same time (<code>gemini-flash-lite-latest</code> and <code>gemini-flash-latest</code>) and uses whichever answers first, then tries backup models if both fail. It can switch to Claude if an Anthropic key with credits is added; no code change is needed.</td></tr>
       <tr><td><b>Temperature 0.3</b></td><td>Low randomness, so the same question gets close to the same answer every time.</td></tr>
-      <tr><td><b>Low "thinking"</b></td><td>The model spends less time reasoning before it answers. That cut replies from 25–45 seconds to about 8 seconds, and the answers still passed every test.</td></tr>
+      <tr><td><b>Low "thinking"</b></td><td>The model spends less time reasoning before it answers. Together with asking two models at once, this cut typical replies from 30–55 seconds (and some timeouts) to about 1–4 seconds in testing on Nov 29.</td></tr>
       <tr><td><b>Answer format</b></td><td>The model must reply in JSON, so the page can always find the answer, the sources, and the handoff.</td></tr>
-      <tr><td><b>Time limits</b></td><td>Each model gets up to 20 seconds and the whole request up to 55 seconds. If the free service is busy, the page tries once more before showing an error.</td></tr>
+      <tr><td><b>Time limits and backup</b></td><td>The server stops after 40 seconds and the page after 45, so nobody waits forever. When that happens, the page shows a written answer checked against the sources, or a summary built straight from the property record, plus the right office to call.</td></tr>
       <tr><td><b>Limits per visitor</b></td><td>30 questions per hour, so one person can't use up the free quota.</td></tr>
     </tbody></table></div>
     <p class="small muted" style="margin:10px 0 0">The key for the AI service is stored as a Vercel environment variable on the server. It never reaches your browser.</p>
@@ -117,6 +118,7 @@
     <tr><td>S19</td><td><a href="https://nolaassessor.com/wp-content/uploads/sites/80/2023/07/2024-open-rolls-release.pdf" target="_blank" rel="noopener">Orleans Parish Assessor, July 2023: 2024 quadrennial reassessment (values as of Jan 1, 2023 cover tax years 2024–2027)</a></td></tr>
     <tr><td>S20</td><td><a href="https://stax.latax.la.gov/TaxRollsFolder/2026/" target="_blank" rel="noopener">Louisiana Tax Commission: Orleans 2027 tax roll files (filed Sep 4, 2026), compared with 2026 by this tool</a></td></tr>
     <tr><td>C1</td><td><a href="https://data.census.gov/" target="_blank" rel="noopener">U.S. Census ACS 2020–2024 block groups</a>, with the parcel crosswalk and sales-ratio study from the course data folder</td></tr>
+    <tr><td>M1</td><td><a href="outside-data.html#sales">Recent sales from the 2026 Orleans roll</a> (sale deeds over $1,000, 2023–2025, grouped by subdivision by this tool)</td></tr>
   </tbody></table></div>
 
   <h2 style="margin:40px 0 14px">Data sources</h2>

@@ -57,7 +57,7 @@
       <div class="chartbox" style="height:300px"><canvas id="c6"></canvas></div></div>
     <div><p class="big-callout">Non-commercial rentals sit on a homestead parcel <b style="color:var(--tile)">75–78%</b> of the time. Commercial-owner rentals: <b style="color:var(--brick)">4%</b>.</p>
       <p>That's the split this tool cares about for its second user, the young or small landlord. Someone renting out half of a double they live in looks very different on the roll from an investor running whole-house commercial rentals. The final version can point each one to the right exemption and license rules.</p>
-      <p class="small muted">Not in the chatbot yet. Right now it's the stress test for the address matcher: <a href="matching.html">see how 4,299 real addresses matched</a>.</p></div>
+      <p class="small muted">The license addresses are also the main stress test for the address matcher: <a href="matching.html">see how 4,299 real addresses matched</a>.</p></div>
   </div>
 
   <h2 style="margin-top:50px">U.S. Census</h2>
@@ -72,7 +72,7 @@
   <div class="grid3" style="margin-top:18px">
     <div class="card"><h3>How it shaped the design</h3><p style="margin-top:8px">Half of households own, so homeowners are the main user. A $55K median income and no finance background means an 8th-grade reading level, short answers, and the math hidden until asked for.</p></div>
     <div class="card"><h3>Why the senior freeze is front and center</h3><p style="margin-top:8px">About 1 in 6 residents is 65+. The freeze is the biggest thing an older owner might be missing, so the bill card flags it on every homestead home without one.</p></div>
-    <div class="card"><h3>Checking the roll against the Census</h3><p style="margin-top:8px">The Census median home value ($296,400, owner-reported) sits about $50K above the roll's median homestead value ($244,800, Jan 2023 values). See <a href="data.html">chart 3</a>. The Census Geocoder also confirmed 234 of 258 addresses the matcher missed (<a href="matching.html">details</a>).</p></div>
+    <div class="card"><h3>Checking the roll against the Census</h3><p style="margin-top:8px">The Census median home value ($296,400, owner-reported) sits about $50K above the roll's median homestead value ($244,900, Jan 2023 values). See <a href="data.html">chart 3</a>. The Census Geocoder also confirmed 234 of 258 addresses the matcher missed (<a href="matching.html">details</a>).</p></div>
   </div>
 
   <h3 style="margin-top:40px;font-size:1.45rem">Census block groups (course data)</h3>
@@ -95,6 +95,23 @@
     <p class="small" style="margin-top:12px">Across every income level the roll sits <b>22–28% below</b> what residents say their homes are worth, with the biggest gap in the lowest-income block groups. That fits 2023 values versus 2020–2024 survey answers. A neighborhood model in the same analysis explains 75% of the variation in block-group home values. Education is the strongest single predictor (R² 0.70 alone vs. 0.39 for income), and the patterns reflect the city's history of segregation and lending, not just one factor.</p>
   </div>
 
+  <h2 style="margin-top:50px" id="sales">Recent sales nearby (Layer 3)</h2>
+  <div class="figrow" style="margin-top:16px">
+    <div>
+      <p>After a lookup, every home's page shows <b>recent sales in the same Assessor subdivision</b>, next to its own roll value. That's the kind of evidence the Board of Review weighs: the property's own recent sale and recent sales of comparable nearby properties.</p>
+      <p><b>Where the sales come from:</b> the 2026 roll records each parcel's last transfer: the date, the price, and the instrument type. I kept only sale deeds (<code>SALE</code>, <code>SALW</code>) over $1,000 from 2023–2025. That leaves <b>10,619 sales</b> in 447 subdivisions, matched by property type (homes, commercial, vacant land).</p>
+      <p><b>Filtering:</b> 998 sales where the roll value was under 30% or over 200% of the price are left out as likely non-market sales, such as family transfers or partial interests. That leaves 9,621. 322 subdivisions have at least 3 home sales to compare.</p>
+      <p class="note" style="margin-top:6px"><b>My check:</b> across the 8,597 home sales kept, the median roll value is <b>93% of the sale price</b>. That matches the course sales-ratio study (93.3%, from a separate sales file), so the roll's transfer data lines up with the official numbers.</p>
+    </div>
+    <div class="card"><h3>What it can and can't tell an owner</h3>
+      <ul class="clean" style="margin-top:8px;display:grid;gap:10px">
+        <li><b>Can:</b> show whether homes nearby sold above or below their roll values, and flag a property's own recent sale price.</li>
+        <li><b>Can't:</b> adjust for size, condition, or lot (the roll has no usable square footage), see more than each parcel's latest sale, or verify that a sale was arm's-length.</li>
+        <li><b>So:</b> the page labels it context, never proof. The assistant can describe the sales [M1], but it never says a value is wrong or what it should be.</li>
+      </ul>
+      <p class="src" style="margin-top:12px">Built by <code>build_sales.py</code> from the site's roll data · <code>data/sales.json</code> (684 KB, loaded only after a lookup).</p></div>
+  </div>
+
 </div></main>
 <div id="site-foot"></div>
 <script src="assets/site.js"></script>
@@ -108,13 +125,13 @@ fetch('data/eda.json').then(r=>r.json()).then(d=>{
 });
 new Chart(c6,{type:'bar',data:{labels:['Owner-operator, non-commercial','Non-commercial STR','Commercial operator','Lodging exempt (hotels, B&Bs)','Commercial owner'],
   datasets:[{data:[78,75,36,33,4],backgroundColor:['#1E4C9A','#1E4C9A','#7E9BCB','#7E9BCB','#C0663F'],borderRadius:4}]},
-  options:{indexAxis:'y',scales:{x:{max:100,ticks:{callback:v=>v+'%'},grid:{color:'#EFE7D7'}},y:{grid:{display:false},ticks:{font:{size:12}}}},
+  options:{indexAxis:'y',scales:{x:{max:100,ticks:{callback:v=>v+'%'}},y:{grid:{display:false},ticks:{font:{size:12}}}},
     plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.x+'% on a homestead parcel',afterLabel:c=>'Matched licenses: '+[911,790,138,177,854][c.dataIndex]}}}}});
 
 fetch('data/eda.json').then(r=>r.json()).then(d=>{
   const q=d.ratio; const dec=q.by_decile;
   new Chart(c7,{type:'bar',data:{labels:dec.map(x=>'$'+(x.price>=1e6?(x.price/1e6)+'M':Math.round(x.price/1000)+'K')),datasets:[{data:dec.map(x=>+(x.ratio*100).toFixed(1)),backgroundColor:dec.map(x=>x.ratio>1?'#C0663F':'#1E4C9A'),borderRadius:3}]},
-    options:{scales:{y:{min:0,max:130,ticks:{callback:v=>v+'%'},grid:{color:'#EFE7D7'}},x:{grid:{display:false},title:{display:true,text:'Median sale price in each tenth of sales'}}},
+    options:{scales:{y:{min:0,max:130,ticks:{callback:v=>v+'%'}},x:{grid:{display:false},title:{display:true,text:'Median sale price in each tenth of sales'}}},
       plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'Assessed at '+c.parsed.y+'% of sale price',afterLabel:c=>dec[c.dataIndex].n+' sales'}}}}});
   document.getElementById('ratiotxt').innerHTML=`Overall, homes are assessed at <b>${(q.median*100).toFixed(1)}%</b> of sale price (COD ${q.cod}, within the usual target). But the cheapest tenth of sales was assessed at <b>${(dec[0].ratio*100).toFixed(0)}%</b> of price, above what they sold for. That pushes the PRD to ${q.prd}, a little over the 1.03 target, which points to mild regressivity at the bottom. For an owner of a lower-priced home, a recent sale price is strong evidence at the Board of Review.`;
   document.querySelector('#quint tbody').innerHTML=q.quint.map(x=>`<tr><td>${x.inc_q}</td><td class="n">${KYB.money(x.income)}</td><td class="n">${KYB.money(x.value)}</td><td class="n">${KYB.money(x.acs_value)}</td><td class="n">${(x.ratio_acs*100).toFixed(0)}%</td><td class="n">${x.homestead.toFixed(0)}%</td><td class="n">${x.vacant_lot.toFixed(0)}%</td></tr>`).join('');

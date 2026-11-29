@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Give Feedback · Know Your Bill NOLA</title>
+<meta name="description" content="Tried Know Your Bill NOLA? Answer five quick questions about how it worked for you.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem("kyb-theme")||"light",s=localStorage.getItem("kyb-size")||(localStorage.getItem("kyb-big")==="1"?"l":"m"),d=document.documentElement;d.dataset.theme=(t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light";if(s!=="m")d.dataset.size=s;}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.fb{max-width:760px}
+.q{margin:0 0 22px}
+.q > label, .q legend{display:block;font-weight:700;margin-bottom:8px;font-size:1.02rem}
+.q .hint{font-weight:400;color:var(--ink-2);font-size:.9rem;display:block;margin-top:2px}
+fieldset{border:0;padding:0;margin:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);background:var(--card);border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+.opts input{accent-color:var(--tile);width:18px;height:18px}
+.opts label:has(input:checked){border-color:var(--tile);background:var(--tile-soft)}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:440px}
+.scale label{justify-content:center;flex-direction:column;gap:2px;padding:10px 4px;font-size:1.1rem}
+.scale label small{font-size:.7rem;font-weight:600;color:var(--ink-3)}
+textarea,input[type=text]{width:100%;font:inherit;border:1px solid var(--line-2);border-radius:12px;padding:12px;background:var(--card);color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+textarea:focus,input[type=text]:focus{outline:none;border-color:var(--tile);box-shadow:0 0 0 3px var(--tile-soft)}
+.done[hidden]{display:none}
+.done pre{white-space:pre-wrap;background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:14px;font-family:var(--body);font-size:.92rem;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+</style>
+</head>
+<body data-page="feedback">
+<div id="site-top"></div>
+<main id="main">
+<section class="subhero" style="padding-bottom:34px"><div class="wrap">
+  <p class="eyebrow">Give feedback</p>
+  <h1>How did it work for you?</h1>
+  <p class="lead">Thanks for trying Know Your Bill NOLA. Five quick questions, about two minutes. Try looking up an address and asking one question first, then come back here.</p>
+</div></section>
+
+<section class="section"><div class="wrap fb">
+  <form id="fbform" class="card">
+    <div class="q"><label for="who">First name or initials <span class="hint">Optional. Used only to label your answers.</span></label><input type="text" id="who" maxlength="40" autocomplete="off"></div>
+
+    <fieldset class="q"><legend>1. Which fits you best?</legend>
+      <div class="opts" id="q1">
+        <label><input type="radio" name="q1" value="Owns a home in New Orleans"> I own a home in New Orleans</label>
+        <label><input type="radio" name="q1" value="Owns property elsewhere"> I own property somewhere else</label>
+        <label><input type="radio" name="q1" value="Rents"> I rent</label>
+        <label><input type="radio" name="q1" value="Family member of an owner"> My family owns a home</label>
+        <label><input type="radio" name="q1" value="Other"> Other</label>
+      </div></fieldset>
+
+    <fieldset class="q"><legend>2. Could you find a property and understand its bill? <span class="hint">1 = not at all, 5 = completely</span></legend>
+      <div class="opts scale" id="q2"></div></fieldset>
+
+    <fieldset class="q"><legend>3. Did the answer to your question make sense and feel trustworthy? <span class="hint">1 = not at all, 5 = completely</span></legend>
+      <div class="opts scale" id="q3"></div></fieldset>
+    <div class="q"><label for="q3b">What did you ask?</label><input type="text" id="q3b" maxlength="200" placeholder="e.g. How do I apply for homestead?"></div>
+
+    <div class="q"><label for="q4">4. What was confusing, slow, or missing?</label><textarea id="q4" maxlength="1200"></textarea></div>
+
+    <fieldset class="q"><legend>5. Would you use this again or send it to someone?</legend>
+      <div class="opts">
+        <label><input type="radio" name="q5" value="Yes"> Yes</label>
+        <label><input type="radio" name="q5" value="Maybe"> Maybe</label>
+        <label><input type="radio" name="q5" value="No"> No</label>
+      </div></fieldset>
+    <div class="q"><label for="q6">Anything else? <span class="hint">Optional</span></label><textarea id="q6" maxlength="800" style="min-height:70px"></textarea></div>
+
+    <button class="btn" type="submit">Finish</button>
+    <p class="small muted" style="margin:12px 0 0">This page doesn't save or send anything by itself. The next step puts your answers in a message you send yourself. Please don't include your address or other personal details.</p>
+  </form>
+
+  <div class="card done" id="done" hidden>
+    <h2>Thank you!</h2>
+    <p class="muted" style="margin-top:8px">Last step: send your answers to the person who shared this link with you.</p>
+    <pre id="out"></pre>
+    <div class="row">
+      <button class="btn" type="button" id="share">Send by text or email</button>
+      <a class="btn ghost" id="sms" href="#">Open a text message</a>
+      <button class="btn ghost" type="button" id="copy">Copy answers</button>
+    </div>
+    <p class="small muted" id="copied" style="margin:10px 0 0" aria-live="polite"></p>
+  </div>
+</div></section>
+</main>
+<div id="site-foot"></div>
+<script src="assets/site.js"></script>
+<script>
+const scale=id=>{ document.getElementById(id).innerHTML=[1,2,3,4,5].map(n=>`<label><input type="radio" name="${id}" value="${n}">${n}<small>${n===1?'Not at all':n===5?'Completely':''}</small></label>`).join(''); };
+scale('q2'); scale('q3');
+const val=n=>{ const x=document.querySelector(`input[name="${n}"]:checked`); return x?x.value:'(skipped)'; };
+const txt=id=>document.getElementById(id).value.trim()||'(skipped)';
+let msg='';
+document.getElementById('fbform').addEventListener('submit',e=>{
+  e.preventDefault();
+  msg=`Know Your Bill NOLA feedback${document.getElementById('who').value.trim()?' from '+document.getElementById('who').value.trim():''}
+1. Who: ${val('q1')}
+2. Found a property and understood the bill (1-5): ${val('q2')}
+3. Answer made sense / trustworthy (1-5): ${val('q3')}
+   Asked: ${txt('q3b')}
+4. Confusing, slow, or missing: ${txt('q4')}
+5. Would use again or share: ${val('q5')}
+Other: ${txt('q6')}`;
+  document.getElementById('out').textContent=msg;
+  document.getElementById('sms').href='sms:?&body='+encodeURIComponent(msg);
+  document.getElementById('fbform').hidden=true; const d=document.getElementById('done'); d.hidden=false; d.scrollIntoView({behavior:'smooth',block:'start'});
+  if(!navigator.share) document.getElementById('share').hidden=true;
+});
+document.getElementById('share').addEventListener('click',()=>{ navigator.share({title:'Know Your Bill NOLA feedback',text:msg}).catch(()=>{}); });
+document.getElementById('copy').addEventListener('click',()=>{ (navigator.clipboard?navigator.clipboard.writeText(msg):Promise.reject()).then(()=>{document.getElementById('copied').textContent='Copied. Paste it into a text or email.';}).catch(()=>{document.getElementById('copied').textContent='Couldn\'t copy automatically. Select the text above and copy it.';}); });
+</script>
+</body>
+</html>
