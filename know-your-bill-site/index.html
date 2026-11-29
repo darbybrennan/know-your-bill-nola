@@ -303,11 +303,12 @@ function fmt(text, order){
 function add(role, html){ const d=document.createElement('div'); d.className='msg '+role; d.innerHTML=html; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; return d; }
 function render({answer, sources, handoff, kind, note}){
   const order=[]; let html='';
-  html += kind==='ai' ? '<div class="tag ai">AI answer · from the site\'s sources</div>' : kind==='record' ? '<div class="tag ok">From this property\'s record</div>' : '<div class="tag ok">Written answer · checked against the sources</div>';
+  html += kind==='ai' ? '<div class="tag ai">AI answer · from the site\'s sources</div>' : kind==='none' ? '<div class="tag">No answer available right now</div>' : kind==='record' ? '<div class="tag ok">From this property\'s record</div>' : '<div class="tag ok">Written answer · checked against the sources</div>';
   html += fmt(String(answer||"I don't know."), order);
   (Array.isArray(sources)?sources:[]).forEach(id=>{ if(SOURCES[id]&&!order.includes(id)) order.push(id); });
   if(handoff) html+='<div class="handoff"><b>Talk to a person:</b> '+esc(String(handoff).replace(/\s*\[(?:S|P|C|M)\d+\]/g,'').replace(/\*\*/g,''))+'</div>';
   if(!order.length && kind==='written'){ html+='<div class="sources">This is a site policy, so no outside source is needed.</div>'; if(note) html+='<div class="fallnote">'+note+'</div>'; return html; }
+  if(kind==='none'){ if(note) html+='<div class="fallnote">'+note+'</div>'; return html; }
   html+= order.length ? '<div class="sources">Sources<ol>'+order.map(id=>`<li><a href="${SOURCES[id].u}" ${SOURCES[id].u.startsWith('http')?'target="_blank" rel="noopener"':''}>${esc(SOURCES[id].t)}</a></li>`).join('')+'</ol></div>'
                       : '<div class="sources">No source matched this answer, so treat it as unverified.</div>';
   if(note) html+='<div class="fallnote">'+note+'</div>';
@@ -344,14 +345,13 @@ async function askQuestion(q, opts={}){
   }
   // 2) Fallback: the AI didn't answer in time. Never leave the owner waiting.
   turns.pop();
-  const reason = why==='rate' ? 'You asked a lot of questions quickly, so the AI assistant is paused for a few minutes.' : 'The AI assistant didn\'t answer in time (it runs on a free service that is sometimes busy).';
+  const reason = why==='rate' ? 'You asked a lot of questions quickly, so the AI assistant is paused for a few minutes.' : why==='timeout' ? 'The AI assistant didn\'t answer in time (it runs on a free service that is sometimes busy).' : 'The AI assistant isn\'t responding right now (it runs on a free service that is sometimes busy).';
   if (current && (propWords.test(q) || !vetted || vetted.score<2)){
     pending.innerHTML=render({answer:recordAnswer(current), sources:recordSources(current), handoff:'Orleans Parish Assessor, (504) 754-8811, for this property\'s value and exemptions.', kind:'record', note:reason+' This summary was built straight from the property record instead.'});
   } else if (vetted && vetted.score>=1){
     pending.innerHTML=render({answer:vetted.entry.a, handoff:vetted.entry.h, kind:'written', note:reason+' Here is the closest written answer. If it doesn\'t cover your question, call the office above or try again in a minute.'});
   } else {
-    pending.innerHTML=render({answer:"I couldn't get an answer to that right now, and none of my written answers match it. The offices below can help, or try asking again in a minute.", handoff:DEFAULT_HANDOFF, kind:'written', note:reason});
-    pending.querySelector('.sources').remove();
+    pending.innerHTML=render({answer:"I couldn't get an answer to that right now, and none of my written answers match it. The offices below can help, or try asking again in a minute.", handoff:DEFAULT_HANDOFF, kind:'none', note:reason});
   }
 }
 
