@@ -1,17 +1,20 @@
 // Vercel serverless function: POST /api/chat
 // Sends the owner's question to an AI model with the site's fixed rules and knowledge base.
 //
-// Route 1 (default, free): Vercel AI Gateway, authenticated with this deployment's
-//   built-in OIDC token (request header x-vercel-oidc-token). Every Vercel account gets
-//   $5 of free AI Gateway usage per month, so no API key or card is needed.
-// Route 2: Google Gemini free tier, if GEMINI_API_KEY is set (free key from aistudio.google.com, no card).
-// Route 3: Anthropic API directly, if ANTHROPIC_API_KEY is set and has credits.
+// Reliability (Final, Dec 2026): the free Gemini tier often takes 20-45 s or times out.
+//  - Two Gemini models are asked AT THE SAME TIME and the first good answer wins.
+//  - If both fail, the next models are tried while time remains.
+//  - The whole request stops at ~40 s and returns an error code, so the page can show its
+//    built-in written answer instead of spinning. (The page also has its own 45 s limit.)
+// Routes, in order: 1) Google Gemini free tier (GEMINI_API_KEY)  2) Vercel AI Gateway (needs a
+// card on file, so it usually 403s)  3) Anthropic API (ANTHROPIC_API_KEY, needs credits).
 const { RULES } = require('./_prompt.js');
 
-const GATEWAY_MODELS = (process.env.GATEWAY_MODELS || 'anthropic/claude-sonnet-5.5,anthropic/claude-sonnet-4.5,anthropic/claude-haiku-4.5').split(',');
-const GEMINI_MODELS = (process.env.GEMINI_MODELS || 'gemini-flash-latest,gemini-3.8-flash,gemini-3.5-flash,gemini-flash-lite-latest,gemini-3.5-flash-lite').split(',');
+const GEMINI_MODELS = (process.env.GEMINI_MODELS || 'gemini-flash-lite-latest,gemini-flash-latest,gemini-3.5-flash,gemini-3.5-flash-lite').split(',').map(s => s.trim()).filter(Boolean);
+const GATEWAY_MODELS = (process.env.GATEWAY_MODELS || 'anthropic/claude-haiku-4.5').split(',').map(s => s.trim()).filter(Boolean);
 const ANTHROPIC_MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 const PER_IP_PER_HOUR = Number(process.env.PER_IP_PER_HOUR || 30);
+const BUDGET_MS = 40000;
 const hits = new Map(); // simple per-instance rate limit
 
 function limited(ip) {
@@ -28,43 +31,47 @@ function parseJson(text) {
   return { answer: text, sources: [], handoff: '', confident: false };
 }
 
-async function callMessages(url, headers, body) {
-  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', ...headers }, body: JSON.stringify(body) });
-  let data = {}; try { data = await r.json(); } catch (e) {}
-  return { ok: r.ok, status: r.status, data };
+async function timed(url, opts, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), Math.max(1000, ms));
+  try {
+    const r = await fetch(url, { ...opts, signal: ctrl.signal });
+    let data = {}; try { data = await r.json(); } catch (e) {}
+    return { ok: r.ok, status: r.status, data };
+  } catch (e) { return { ok: false, status: 0, data: {}, timeout: true }; }
+  finally { clearTimeout(timer); }
 }
 
+// One Gemini call. Resolves {ok:true,text,model} or rejects with a short error string.
+async function geminiOnce(key, model, system, contents, ms, low) {
+  const cfg = { maxOutputTokens: 1000, temperature: 0.3, responseMimeType: 'application/json' };
+  if (low) cfg.thinkingConfig = { thinkingLevel: 'low' };
+  const r = await timed('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: cfg })
+  }, ms);
+  // Older models reject thinkingLevel: retry once without it
+  if (r.status === 400 && low && /think/i.test(JSON.stringify(r.data))) return geminiOnce(key, model, system, contents, ms - 500, false);
+  const text = ((r.data.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
+  if (r.ok && text) return { ok: true, text, model };
+  throw (model + ' ' + (r.timeout ? 'timeout' : r.status + ' ' + String((r.data.error && r.data.error.message) || 'empty answer').slice(0, 80)));
+}
 
-const noThink = new Set();
-async function callGemini(key, system, messages, deadline, startAt) {
+async function callGemini(key, system, messages, deadline) {
   const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
   const errs = [];
-  const list = GEMINI_MODELS.map(x => x.trim()).filter(Boolean);
-  for (const model of startAt ? list.slice(list.indexOf(startAt)) : list) {
-    const left = deadline - Date.now();
-    if (left < 4000) { errs.push(model + ' skipped (out of time)'); break; }
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), Math.min(20000, left));
-    try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
-        method: 'POST', signal: ctrl.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents,
-          generationConfig: { maxOutputTokens: 1500, temperature: 0.3, responseMimeType: 'application/json',
-            ...(noThink.has(model) ? {} : { thinkingConfig: { thinkingLevel: 'low' } }) } })
-      });
-      let data = {}; try { data = await r.json(); } catch (e) {}
-      // Older models don't take thinkingLevel: retry the same model once without it
-      if (r.status === 400 && !noThink.has(model) && /think/i.test(JSON.stringify(data))) { noThink.add(model); clearTimeout(timer); return callGemini(key, system, messages, deadline, model); }
-      const text = ((data.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
-      if (r.ok && text) return { ok: true, text, model };
-      errs.push(model + ' ' + r.status + ' ' + String((data.error && data.error.message) || (r.ok ? 'empty answer' : '')).slice(0, 90));
-      if ([401, 403].includes(r.status)) break; // bad key: no point trying other models
-      // 400/404 (retired model), 429 (that model's quota), 500/503 (overloaded): try the next model
-    } catch (e) {
-      errs.push(model + ' timeout');
-    } finally { clearTimeout(timer); }
+  const left = () => deadline - Date.now();
+  // Race the first two models in parallel; the first good answer wins.
+  const first = GEMINI_MODELS.slice(0, 2), rest = GEMINI_MODELS.slice(2);
+  try {
+    return await Promise.any(first.map(m => geminiOnce(key, m, system, contents, Math.min(30000, left()), true).catch(e => { errs.push(String(e)); throw e; })));
+  } catch (e) { /* both failed */ }
+  for (const m of rest) {
+    if (left() < 5000) { errs.push(m + ' skipped (out of time)'); break; }
+    try { return await geminiOnce(key, m, system, contents, Math.min(20000, left() - 1000), true); }
+    catch (e) { errs.push(String(e)); if (/ 40[13] /.test(String(e))) break; }
   }
-  return { ok: false, status: 0, errs };
+  return { ok: false, errs };
 }
 
 module.exports = async (req, res) => {
@@ -83,48 +90,48 @@ module.exports = async (req, res) => {
   if (!messages.length || messages[messages.length - 1].role !== 'user')
     return res.status(400).json({ error: 'Bad request', code: 'invalid_request' });
 
-  const property = typeof body.property === 'string' ? body.property.slice(0, 3000) : '';
+  const property = typeof body.property === 'string' ? body.property.slice(0, 3500) : '';
   const system = RULES + (property ? '\n\nPROPERTY RECORD (the owner looked this up):\n' + property : '');
   const base = { max_tokens: 900, system, messages };
   const errors = [];
-  const started = Date.now();
+  const started = Date.now(), deadline = started + BUDGET_MS;
+  const ms = () => Date.now() - started;
 
   try {
-    // Route 1: Vercel AI Gateway (free monthly credits, OIDC auth)
-    const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
-    if (token) {
-      for (const model of GATEWAY_MODELS) {
-        const r = await callMessages('https://ai-gateway.vercel.sh/v1/messages', { authorization: 'Bearer ' + token }, { model: model.trim(), ...base });
-        if (r.ok) {
-          const text = (r.data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-          return res.status(200).json({ ...parseJson(text), via: 'gateway:' + model.trim() });
-        }
-        errors.push('gateway ' + model + ' ' + r.status + ' ' + ((r.data.error && r.data.error.message) || ''));
-        if (r.status === 429) break;               // out of free credits or rate limited
-        if (![400, 404].includes(r.status)) break;  // only try the next model on a model error
-      }
-    }
-    // Route 2: Gemini free tier
+    // Route 1: Gemini free tier
     const gkey = process.env.GEMINI_API_KEY;
     if (gkey) {
-      const g = await callGemini(gkey, system, messages, started + 55000);
-      if (g.ok) return res.status(200).json({ ...parseJson(g.text), via: 'gemini:' + g.model });
+      const g = await callGemini(gkey, system, messages, deadline);
+      if (g.ok) return res.status(200).json({ ...parseJson(g.text), via: 'gemini:' + g.model, ms: ms() });
       errors.push('gemini: ' + g.errs.join(' | '));
+    }
+    // Route 2: Vercel AI Gateway (only works if a card is on file)
+    const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
+    if (token && deadline - Date.now() > 6000) {
+      for (const model of GATEWAY_MODELS) {
+        const r = await timed('https://ai-gateway.vercel.sh/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', authorization: 'Bearer ' + token }, body: JSON.stringify({ model, ...base }) }, deadline - Date.now() - 1000);
+        if (r.ok) {
+          const text = (r.data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+          return res.status(200).json({ ...parseJson(text), via: 'gateway:' + model, ms: ms() });
+        }
+        errors.push('gateway ' + model + ' ' + (r.timeout ? 'timeout' : r.status));
+        break;
+      }
     }
     // Route 3: Anthropic API directly
     const key = process.env.ANTHROPIC_API_KEY;
-    if (key) {
-      const r = await callMessages('https://api.anthropic.com/v1/messages', { 'x-api-key': key }, { model: ANTHROPIC_MODEL, ...base });
+    if (key && deadline - Date.now() > 6000) {
+      const r = await timed('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'x-api-key': key }, body: JSON.stringify({ model: ANTHROPIC_MODEL, ...base }) }, deadline - Date.now() - 1000);
       if (r.ok) {
         const text = (r.data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-        return res.status(200).json({ ...parseJson(text), via: 'anthropic' });
+        return res.status(200).json({ ...parseJson(text), via: 'anthropic', ms: ms() });
       }
-      errors.push('anthropic ' + r.status + ' ' + ((r.data.error && r.data.error.message) || ''));
+      errors.push('anthropic ' + (r.timeout ? 'timeout' : r.status));
     }
-    if (!token && !key && !gkey) return res.status(503).json({ error: 'Chat is not configured', code: 'no_key' });
+    if (!gkey && !token && !key) return res.status(503).json({ error: 'Chat is not configured', code: 'no_key' });
     console.error('chat failed:', errors.join(' | '));
-    const limitedOut = errors.some(e => / 429 /.test(e)) && !errors.some(e => /gemini: .*(503|timeout)/.test(e));
-    return res.status(limitedOut ? 429 : 502).json({ error: 'Could not get an answer', code: limitedOut ? 'rate_limited' : 'upstream_error', detail: errors.map(e => e.slice(0, 600)) });
+    const timedOut = errors.some(e => /timeout|out of time/.test(e));
+    return res.status(timedOut ? 504 : 502).json({ error: 'Could not get an answer', code: timedOut ? 'timeout' : 'upstream_error', ms: ms(), detail: errors.map(e => e.slice(0, 600)) });
   } catch (e) {
     return res.status(502).json({ error: 'Could not reach the AI service', code: 'upstream_error' });
   }
