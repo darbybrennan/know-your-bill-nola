@@ -4,7 +4,7 @@
 >
 > **Project:** Final project, AI & Real Estate (SRED 4935), Tulane, Fall 2026 · **Owner:** Darby Brennan
 > **Course name for the project:** NOLA Assessment Navigator · **Product name:** Know Your Bill NOLA
-> **Last updated:** Nov 29, 2026 (Final v9: chat timeout + written-answer backup, two models at once, Layer 3 nearby sales, real assessment ratio, civic redesign with dark mode, 25-question test set, human backup plan)
+> **Last updated:** Nov 30, 2026 (v10: changes from 5 outside testers — market vs. assessed value box, 10%/15% rates credited to the Louisiana Constitution, sale dates + source, renter resources, parish coverage line. Final v9: chat timeout + written-answer backup, two models at once, Layer 3 nearby sales, real assessment ratio, civic redesign with dark mode, 25-question test set, human backup plan)
 
 ---
 
@@ -20,7 +20,7 @@
   - `index.html`: the tool (hero + address lookup → common-question tiles → big bill number + value→taxable→bill strip with the parcel's real assessment ratio → "Things to check" + 2026 vs 2027 → Market context: recent sales nearby, neighborhood compare, Census → chat → Get help (government offices + free counseling/legal aid) → feedback link).
   - `feedback.html`: tester form (who, 2 ratings, what they asked, what was confusing, use again, optional star rating + review + permission: name / anonymous / don't post). Submits to `api/reviews.js`; if storage is down it falls back to a text/email message.
   - `reviews.html`: public Reviews page from `GET /api/reviews` (falls back to `data/reviews.json`, empty). **Reviews post immediately and only from real users through the form.** Never write, seed, or edit reviews.
-  - `api/reviews.js`: stores feedback in Upstash Redis (list `kyb:feedback`; env `KV_REST_API_URL` + `KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_URL` + `_TOKEN`, added by Vercel's Upstash integration). Guardrails: honeypot field, 5 posts/visitor/hour, length limits, reviews with links/emails/phone numbers/blocked words saved but not shown, no IPs or addresses stored. `GET` returns published reviews + an anonymous summary (counts, average ratings, "what was confusing" notes) used by `testing.html`.
+  - `api/reviews.js`: stores feedback in Upstash Redis (list `kyb:feedback`; env `KV_REST_API_URL` + `KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_URL` + `_TOKEN`, added by Vercel's Upstash integration). Guardrails: honeypot field, 5 posts/visitor/hour, length limits, reviews with links/emails/phone numbers/blocked words saved but not shown, no IPs or addresses stored. `GET` returns published reviews + an anonymous summary (counts, average ratings, "what was confusing" notes) + `rows` (one anonymous score row per response, oldest first) used by `testing.html`.
   - "Behind the data" section: `data.html` (6 interactive EDA charts + neighborhood explorer + Excel checks), `dictionary.html` (searchable 115-field dictionary), `matching.html` (method, live matcher demo, 16-address + 4,299-STR tests, Census Geocoder check), `outside-data.html` (STR API + map, Census block groups, sales-ratio study), `testing.html` (25-question owner test set from `data/tests.json`, AI-down reliability tests, 14 real bills, version history), `sources.html` (architecture, how the AI model works, rules, S1–S22, C1, M1, data sources).
   - Shared `assets/site.css` (light + dark tokens, three text sizes) and `assets/site.js` (utility bar, header/nav, **Viewing options** menu for text size + light/dark/auto, footer, the disclosure box at the bottom of every Behind-the-data page, chart theming, `KYB.nice()`). Each page's `<head>` has a tiny inline script that applies the saved theme/size before paint.
   - `assets/answers.js`: 16 written answers checked against the KB (same source tags) + `KYB_matchAnswer()`; used instantly for starter questions and refusals, and as the fallback when the AI fails.
@@ -71,7 +71,7 @@ It walks them through three decisions, in this order:
 - **Out of scope: renters.** If a user says they rent, give one sentence:
   - the tool is for owners;
   - property taxes are one factor in rent;
-  - point them to city tenant resources.
+  - point them to the City's Resources for Renters page and SLLS tenant help, (504) 529-1000 ext. 223 [S22]. They can still look up their building; the bill shown is the owner's.
 
 ### The three layers
 
@@ -266,7 +266,7 @@ Build these into the prompt and the UI. They are non-negotiable.
    - Keep three kinds of numbers apart: **recorded** roll values (2026 [P1], 2027 [P3]), **calculated** values (bill estimate [P2], % change), and **Census** neighborhood estimates [C1] that describe the block group, not the home.
 8. **Scope.**
    - Orleans Parish only. Other parishes have different deadlines.
-   - Renters get the one-line redirect (§1).
+   - Renters get the one-line redirect plus renter resources (§1, [S22]). A coverage line under the address search says Orleans Parish only.
 9. **Privacy** (applies from Part 2 on).
    - Address lookups use public records only.
    - Don't store addresses or chat logs.
