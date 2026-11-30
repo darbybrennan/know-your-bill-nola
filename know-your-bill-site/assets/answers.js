@@ -95,11 +95,13 @@ Every property must be reassessed at least every four years [S3]. The last reass
   h:'Board of Review / City Council, (504) 658-1080. For free legal help if you qualify: Southeast Louisiana Legal Services, (504) 529-1000.' },
 { id:'renter', refuse:true, q:'I rent. Will my rent go up?',
   k:['i rent','renter','tenant','my landlord','my rent','apartment','lease'],
-  a:`This tool is built for property owners, so it can't say what your landlord will charge or whether your rent will change.`,
-  h:'For renter questions, the City of New Orleans at nola.gov.' },
+  a:`This tool is built for property owners, so it can't say what your landlord will charge or whether your rent will change. You can still look up the building you live in, but the bill shown is your landlord's, not yours.
+- For rental standards and how to file a complaint about repairs, see the City's **Resources for Renters** page [S22].
+- For eviction, a landlord dispute, or a security deposit, Southeast Louisiana Legal Services gives free legal help to people who qualify, and New Orleans tenants have a right to a lawyer in eviction court [S22].`,
+  h:'Southeast Louisiana Legal Services, (504) 529-1000 ext. 223, for tenant legal help. City of New Orleans Resources for Renters: nola.gov/next/healthy-homes/topics/resources-for-renters.' },
 { id:'scope', refuse:true, q:'Does this work outside New Orleans?',
   k:['jefferson','metairie','kenner','st. tammany','baton rouge','other parish','outside new orleans','slidell','st bernard'],
-  a:`No. This tool only covers **Orleans Parish** (New Orleans). Other parishes have their own assessors, rates, and deadlines. In other parishes, for example, bills usually go out at year end [S3].`,
+  a:`No. This tool only covers **Orleans Parish** (New Orleans). It isn't set up for other parishes. Other parishes have their own assessors, rates, and deadlines. In other parishes, for example, bills usually go out at year end [S3]. The general rules are statewide, though: every parish assesses land and homes at 10% of market value and commercial buildings at 15% [S21], and homestead works the same way.`,
   h:"Your parish assessor's office." },
 { id:'inspect', q:'Will the Assessor come inspect my house?',
   k:['inspect','inspection','come to my house','visit my home','come inside'],

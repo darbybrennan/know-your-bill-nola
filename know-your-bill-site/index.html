@@ -116,6 +116,8 @@ table.mt tr:last-child td{border-bottom:0;font-size:1.05rem}
 .fine{font-size:.88rem;color:var(--ink-2);margin-top:14px}
 .sales-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 14px}
 @media (max-width:620px){.sales-sum{grid-template-columns:1fr 1fr}}
+.cover{margin:10px 0 0;font-size:.9rem;color:rgba(255,255,255,.82)}.cover b{color:#fff}
+.twovals{margin:14px 0 0;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--tile);border-radius:12px;background:var(--card);font-size:.95rem}.twovals p{margin:0}.twovals p+p{margin-top:6px}
 .sales td .sub{display:block;font-size:.8rem;color:var(--ink-3)}
 .ratio-hi{color:var(--brick);font-weight:700} .ratio-lo{color:var(--moss);font-weight:700}
 
@@ -178,6 +180,7 @@ table.mt tr:last-child td{border-bottom:0;font-size:1.05rem}
         <button class="btn" type="submit">Find my bill</button>
       </form>
       <div class="examples">Try one: <button type="button" class="chip ex">1032 Hillary St</button><button type="button" class="chip ex">410 Homer St</button><button type="button" class="chip ex">1300 Perdido St</button></div>
+      <p class="cover">Covers <b>Orleans Parish (New Orleans)</b> only. Property in Jefferson, St. Tammany, or another parish? Your parish assessor has that record.</p>
       <div id="lout" aria-live="polite"></div>
     </div>
     <aside class="hero-card" aria-label="How it works">
@@ -250,6 +253,12 @@ table.mt tr:last-child td{border-bottom:0;font-size:1.05rem}
       <div class="card office"><h3>Louisiana Fair Housing Action Center</h3><p class="what">Free counseling from a certified housing counselor for New Orleans homeowners, including homestead exemption and property tax advising</p><p class="ph"><a href="tel:5045962100">(504) 596-2100</a></p><p>1340 Poydras St · <a href="https://lafairhousing.org/get-help/housing-counseling/" target="_blank" rel="noopener">lafairhousing.org</a></p></div>
       <div class="card office"><h3>Southeast Louisiana Legal Services</h3><p class="what">Free civil legal aid for low-income homeowners, including tax sales and threats to keeping a home (if you qualify)</p><p class="ph"><a href="tel:5045291000">(504) 529-1000</a></p><p>1010 Common St, Suite 1400A · <a href="https://slls.org/en/get-help" target="_blank" rel="noopener">slls.org/get-help</a></p></div>
     </div>
+    <h3 style="margin:30px 0 12px;font-size:1.2rem">Renting?</h3>
+    <div class="grid2">
+      <div class="card office"><h3>City of New Orleans: Resources for Renters</h3><p class="what">Minimum rental standards, how to ask for repairs, and how to file a complaint (Healthy Homes program)</p><p><a href="https://nola.gov/NEXT/Healthy-Homes/Topics/Resources-for-Renters" target="_blank" rel="noopener">nola.gov Resources for Renters</a></p></div>
+      <div class="card office"><h3>SLLS tenant help</h3><p class="what">Free legal help with evictions, landlord disputes, and security deposits (if you qualify). New Orleans tenants have a right to a lawyer in eviction court.</p><p class="ph"><a href="tel:5045291000">(504) 529-1000 ext. 223</a></p><p><a href="https://slls.org/en/get-help" target="_blank" rel="noopener">slls.org/get-help</a></p></div>
+    </div>
+    <p class="fine">You can still look up the building you rent on this site. The bill shown is the owner's, not yours. This site doesn't answer questions about rent.</p>
     <p class="fine">Not sure who to call? NOLA 311 answers 24 hours a day at 311 or (504) 539-3266 and routes City questions to the right department. For anything with a deadline, call instead of emailing. If an email goes unanswered for 2 business days, call.</p>
     <div class="cta"><div><h3>Tried the tool? Tell us how it went.</h3><p>Two minutes, five questions, and an optional review for the <a href="reviews.html">Reviews page</a>.</p></div><a class="btn ghost" href="feedback.html">Leave a review</a></div>
   </div>
@@ -283,6 +292,8 @@ const SOURCES = {
   S18:{t:"FOX 8 – City Council approves partial millage roll-forward (Nov 5, 2026)",u:"https://www.fox8live.com/2026/11/05/new-orleans-city-council-approves-millage-roll-forward-raising-taxes-slashing-budget-deficit/"},
   S19:{t:"Orleans Parish Assessor – 2024 quadrennial reassessment release (values as of Jan 1, 2023, tax years 2024–2027)",u:"https://nolaassessor.com/wp-content/uploads/sites/80/2023/07/2024-open-rolls-release.pdf"},
   S20:{t:"Louisiana Tax Commission – Orleans 2027 tax roll files (filed Sep 4, 2026), compared with 2026 by this tool",u:"https://stax.latax.la.gov/TaxRollsFolder/2026/"},
+  S21:{t:"Louisiana Constitution, Art. VII, §18 – assessment percentages (land 10%, homes 10%, other property 15%)",u:"https://www.legis.la.gov/Legis/Law.aspx?d=206545"},
+  S22:{t:"City of New Orleans – Resources for Renters (Healthy Homes); SLLS tenant help",u:"https://nola.gov/NEXT/Healthy-Homes/Topics/Resources-for-Renters"},
   C1:{t:"U.S. Census ACS 2020–2024 block group data (course data, Tulane SRED 4935)",u:"https://data.census.gov/"},
   M1:{t:"Recent sales from the 2026 Orleans roll (sale deeds over $1,000, 2023–2025), grouped by subdivision by this tool",u:"outside-data.html#sales"},
   P1:{t:"Orleans Parish 2026 real estate roll (Louisiana Tax Commission)",u:"https://stax.latax.la.gov/"},
@@ -394,9 +405,9 @@ function ratioInfo(r){
   if(!r[7]) return {pct:null, text:'assessed value '+money(r[8])};
   const all=r[8]/r[7]*100, b=r[6]>0?r[22]/r[6]*100:null;
   if(frozen(r) && all<9.5) return {pct:all, text:'assessed at '+pct1(all)+' (frozen below 10%)', why:'This record has a freeze, so the assessment is held below the usual 10%.'};
-  if(b!==null && Math.abs(b-15)<0.6) return {pct:all, text:'assessed at '+pct1(all)+' (land 10%, building 15%)', why:'Land is assessed at 10% and commercial buildings at 15%, so the blended rate is '+pct1(all)+'.'};
-  if(Math.abs(all-10)<0.6) return {pct:all, text:'assessed at 10% of value', why:'Land and residential buildings are assessed at 10%.'};
-  return {pct:all, text:'assessed at '+pct1(all)+' of value', why:'Land and homes are assessed at 10% and commercial buildings at 15%; this parcel\'s mix works out to '+pct1(all)+'.'};
+  if(b!==null && Math.abs(b-15)<0.6) return {pct:all, text:'assessed at '+pct1(all)+' (land 10%, building 15%)', why:'The Louisiana Constitution sets these rates: land at 10% and commercial buildings at 15% of market value. This parcel\'s mix works out to '+pct1(all)+'.'};
+  if(Math.abs(all-10)<0.6) return {pct:all, text:'assessed at 10% of value', why:'The Louisiana Constitution sets the rate: land and homes are assessed at 10% of market value.'};
+  return {pct:all, text:'assessed at '+pct1(all)+' of value', why:'The Louisiana Constitution sets the rates: land and homes at 10% and commercial buildings at 15% of market value. This parcel\'s mix works out to '+pct1(all)+'.'};
 }
 const nicename=s=>nice(s).replace(/\bSt\b(?= [A-Z])/g,'St.');
 function chg(a,b){ if(a==null||b==null) return null; if(a===0) return b===0?0:null; return (b/a-1)*100; }
@@ -448,16 +459,17 @@ function salesHtml(r){
   if(/EX/.test(r[18])||!s||!s.t) return `<div class="card" id="salescard"><h3>Recent sales nearby</h3><p class="muted" style="margin-top:8px">Sales comparisons cover homes, commercial properties, and vacant lots. This parcel is listed as exempt or another type, so there's no comparison.</p></div>`;
   const ownLine = own ? `<p style="margin:0 0 12px" class="note"><b>This property sold for ${money(own.price)} in ${fmtDate(own.date)}.</b> Its 2026 roll value (${money(r[7])}) is ${Math.round(own.ratio*100)}% of that price. A property's own recent sale price is one of the three kinds of evidence the Board of Review looks at.</p>` : '';
   if(s.n<3) return `<div class="card" id="salescard"><h3>Recent sales nearby</h3>${ownLine}<p class="muted" style="margin-top:8px">Fewer than 3 ${TYPEWORD[s.t]} in ${esc(nice(r[3]||'this area'))} have a recorded sale from 2023–2025, so there isn't enough to compare. The Assessor's office can show you comparable sales.</p></div>`;
-  const rows=s.list.slice(0,6).map(x=>{ const ra=x[4]/x[3]; return `<tr><td>${esc(nice(x[1]))}<span class="sub">${fmtDate(x[2])}</span></td><td class="n">${money(x[3])}</td><td class="n">${money(x[4])}</td><td class="n ${ra>1.05?'ratio-hi':ra<0.8?'ratio-lo':''}">${Math.round(ra*100)}%</td></tr>`; }).join('');
+  const rows=s.list.slice(0,6).map(x=>{ const ra=x[4]/x[3]; return `<tr><td>${esc(nice(x[1]))}</td><td>${fmtDate(x[2])}</td><td class="n">${money(x[3])}</td><td class="n">${money(x[4])}</td><td class="n ${ra>1.05?'ratio-hi':ra<0.8?'ratio-lo':''}">${Math.round(ra*100)}%</td></tr>`; }).join('');
   return `<div class="card sales" id="salescard"><h3>Recent sales nearby</h3>
     <p class="small muted" style="margin:4px 0 0">${s.n} ${TYPEWORD[s.t]} in ${esc(nice(r[3]))} sold in 2023–2025 (last recorded sale on the roll).</p>
+    <p class="small muted" style="margin:2px 0 0"><b>Source:</b> sale dates and prices are the deed records listed on the Orleans Parish 2026 assessment roll (<a href="https://stax.latax.la.gov/" target="_blank" rel="noopener">Louisiana Tax Commission</a>). Only sale deeds over $1,000 from 2023–2025 count.</p>
     <div class="sales-sum">
       <div class="fig"><div class="k">Median sale price</div><div class="v">${money(s.medPrice)}</div></div>
       <div class="fig"><div class="k">Median roll value ÷ price</div><div class="v">${Math.round(s.medRatio*100)}%</div></div>
       <div class="fig"><div class="k">This property's roll value</div><div class="v">${money(r[7])}</div></div>
     </div>
     ${ownLine}
-    <div class="tscroll"><table class="t"><thead><tr><th>Sold</th><th class="n">Price</th><th class="n">2026 roll value</th><th class="n">Roll ÷ price</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tscroll"><table class="t"><thead><tr><th>Address</th><th>Sale date</th><th class="n">Price</th><th class="n">2026 roll value</th><th class="n">Roll ÷ price</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="small muted" style="margin:12px 0 0">Citywide, homes that sold in these years are on the roll at a median 93% of their sale price, because roll values date to Jan 2023. Size, condition, and lot differ from house to house, so these sales are context, not proof that a value is right or wrong. The roll keeps only each property's latest sale and doesn't verify it${s.dropped?', so '+s.dropped+' sale'+(s.dropped>1?'s':'')+' far from the roll value (likely family transfers or partial sales) '+(s.dropped>1?'are':'is')+' left out':''}. <a href="outside-data.html#sales">How this works</a></p></div>`;
 }
 
@@ -508,13 +520,14 @@ function renderCard(r){
       <div class="bigbill"><div class="k">Estimated 2026 tax bill</div><div class="v">${cents(e.total)}</div>
         <p>Matches real City bills to within a few cents in most cases. <a href="${billUrl(r[0])}" target="_blank" rel="noopener">See the official bill →</a></p></div>
       <div class="flow" aria-label="How the bill is figured">
-        <div class="step"><div class="k">What the City says it's worth</div><div class="v">${money(r[7])}</div><div class="s">${esc(ra.text)}: ${money(r[8])}</div></div>
+        <div class="step"><div class="k">Market value</div><div class="v">${money(r[7])}</div><div class="s">${esc(ra.text)}: ${money(r[8])}</div></div>
         <div class="arr" aria-hidden="true">→</div>
         <div class="step"><div class="k">Amount that gets taxed</div><div class="v">${money(r[13])}</div><div class="s">${exTotal?'after '+money(exTotal)+' in discounts':'no discounts on file'}</div></div>
         <div class="arr" aria-hidden="true">→</div>
         <div class="step last"><div class="k">Your estimated bill</div><div class="v">${money(e.total)}</div><div class="s">${e.ex?'exempt':e.alg?'Algiers rates':'East Bank rates'}</div></div>
       </div>
     </div>
+    <div class="twovals" aria-label="Market value vs. assessed value"><p><b>Two different values.</b> <b>Market value</b> (${money(r[7])}) is what the Assessor says this property would sell for. <b>Assessed value</b> (${money(r[8])}) is a fixed share of that, and it's the number taxes are figured from.</p><p class="small muted">The shares are set by the Louisiana Constitution, not estimated by the Assessor or this site: 10% for land and homes, 15% for commercial buildings. <a href="${SOURCES.S21.u}" target="_blank" rel="noopener">Art. VII, §18</a></p></div>
     <details class="math"><summary>Show me the math</summary><div class="inner">
       <div class="figs">
         <div class="fig"><div class="k">Market value</div><div class="v">${money(r[7])}</div></div>

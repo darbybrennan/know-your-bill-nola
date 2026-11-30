@@ -67,6 +67,15 @@ table.tests td{font-size:.9rem}
   <h2 style="margin-top:46px" id="outside">Outside testers (live)</h2>
   <p class="muted" style="margin:8px 0 14px;max-width:820px">People outside the class tried the site and filled out the <a href="feedback.html">feedback form</a>. This section updates on its own from their answers. No names are shown here; public reviews (with permission) are on the <a href="reviews.html">Reviews page</a>.</p>
   <div id="ot"><p class="muted">Loading tester results…</p></div>
+  <h3 style="margin:22px 0 8px">What changed because of outside testers (Nov 30)</h3>
+  <table class="t"><thead><tr><th>What testers said</th><th>What I changed</th></tr></thead><tbody>
+    <tr><td>Make assessed value vs. market value clearer (real estate professional)</td><td>Added a "Two different values" box under every bill that explains both numbers in one place. The first step of the bill flow is now labeled "Market value."</td></tr>
+    <tr><td>Explain that the 10% land / 15% building rates are assumptions (same tester)</td><td>They aren't assumptions. They're set by the Louisiana Constitution (Art. VII, §18), but the site never said so. It now says that on every bill, in "Show me the math," and in the assistant's answers, and the constitution is a new source (S21).</td></tr>
+    <tr><td>Show dates and sources for nearby sales (same tester)</td><td>Sale date is now its own column, and a source line under the heading names the 2026 assessment roll from the Louisiana Tax Commission.</td></tr>
+    <tr><td>Renters weren't sure the site was for them and wanted somewhere to go (renter)</td><td>Added a "Renting?" section to Talk to a person (City Resources for Renters page, SLLS tenant help), and the renter answer now points there (S22).</td></tr>
+    <tr><td>Wanted to know which other parishes are covered (owner outside New Orleans)</td><td>Added a coverage line under the address search: Orleans Parish only. The out-of-parish answer now also explains the statewide rules that do apply everywhere.</td></tr>
+    <tr><td>Small text was hard to read at first (older homeowner)</td><td>No change: text size is already in Viewing options, and this tester found it. A future version could make that button bigger or prompt it on first visit.</td></tr>
+  </tbody></table>
 
   <h2 style="margin-top:46px">Bill math vs. 14 real 2026 tax bills</h2>
   <p class="muted" style="margin:8px 0 14px;max-width:800px">Formula: <code>taxable value × 121.97 mills (120.50 in Algiers) ÷ 1000 + (total assessed − other exemptions) × 11.51 police/fire mills ÷ 1000</code>. Each estimate was compared to the parcel's official bill PDF from taxbills.nola.gov.</p>
@@ -87,6 +96,7 @@ table.tests td{font-size:.9rem}
         <li><b>v6 · Nov 4</b><span>Part 1 feedback fixes; public website; "Behind the data" section.</span></li>
         <li><b>v7 · Nov 6</b><span>2027 roll matched to 2026 (99.9%); Census block groups; Nov 5 millage vote.</span></li>
         <li><b>v8 · Nov 11</b><span>Final draft: free Gemini tier with backup models.</span></li>
+        <li><b>v10 · Nov 30</b><span>Changes from 5 outside testers: market vs. assessed value box, 10%/15% rates credited to the Louisiana Constitution (S21), sale dates and source on nearby sales, renter resources (S22), parish coverage line. Fixed a feedback-form bug that hid the rating buttons.</span></li>
         <li><b>v9 · Nov 29</b><span>Final: chat timeout + written-answer and property-record backups; two models at once; Layer 3 nearby sales; each parcel's real assessment ratio; civic redesign with dark mode and text size; disclosure moved to the bottom of these pages; feedback page; 25-question test set.</span></li>
       </ul></div>
   </div>

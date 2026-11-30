@@ -49,7 +49,9 @@ module.exports = async (req, res) => {
         who: Object.fromEntries(WHO.map(w => [w, count('who', w)])) };
       // Anonymous "what was confusing" notes (no names), for the testing write-up; hidden if they contain contact info or blocked words
       const notes = all.filter(f => f.confusing && !BLOCK.test(f.confusing) && !CONTACT.test(f.confusing)).map(f => ({ asked: f.asked, note: f.confusing, date: f.date }));
-      return res.status(200).json({ reviews, summary, notes });
+      // One anonymous row per response (no names, no free text) so the testing write-up can show each tester's scores
+      const rows = all.map(f => ({ who: f.who, billClear: f.billClear, answerTrust: f.answerTrust, useAgain: f.useAgain, rating: f.rating, date: f.date })).reverse();
+      return res.status(200).json({ reviews, summary, notes, rows });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'GET or POST only' });
 
