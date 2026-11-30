@@ -21,7 +21,7 @@
   - `feedback.html`: tester form (who, 2 ratings, what they asked, what was confusing, use again, optional star rating + review + permission: name / anonymous / don't post). Submits to `api/reviews.js`; if storage is down it falls back to a text/email message.
   - `reviews.html`: public Reviews page from `GET /api/reviews` (falls back to `data/reviews.json`, empty). **Reviews post immediately and only from real users through the form.** Never write, seed, or edit reviews.
   - `api/reviews.js`: stores feedback in Upstash Redis (list `kyb:feedback`; env `KV_REST_API_URL` + `KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_URL` + `_TOKEN`, added by Vercel's Upstash integration). Guardrails: honeypot field, 5 posts/visitor/hour, length limits, reviews with links/emails/phone numbers/blocked words saved but not shown, no IPs or addresses stored. `GET` returns published reviews + an anonymous summary (counts, average ratings, "what was confusing" notes) used by `testing.html`.
-  - "Behind the data" section: `data.html` (6 interactive EDA charts + neighborhood explorer + Excel checks), `dictionary.html` (searchable 115-field dictionary), `matching.html` (method, live matcher demo, 16-address + 4,299-STR tests, Census Geocoder check), `outside-data.html` (STR API + map, Census block groups, sales-ratio study), `testing.html` (25-question owner test set from `data/tests.json`, AI-down reliability tests, 14 real bills, version history), `sources.html` (architecture, how the AI model works, rules, S1–S20, C1, data sources).
+  - "Behind the data" section: `data.html` (6 interactive EDA charts + neighborhood explorer + Excel checks), `dictionary.html` (searchable 115-field dictionary), `matching.html` (method, live matcher demo, 16-address + 4,299-STR tests, Census Geocoder check), `outside-data.html` (STR API + map, Census block groups, sales-ratio study), `testing.html` (25-question owner test set from `data/tests.json`, AI-down reliability tests, 14 real bills, version history), `sources.html` (architecture, how the AI model works, rules, S1–S22, C1, M1, data sources).
   - Shared `assets/site.css` (light + dark tokens, three text sizes) and `assets/site.js` (utility bar, header/nav, **Viewing options** menu for text size + light/dark/auto, footer, the disclosure box at the bottom of every Behind-the-data page, chart theming, `KYB.nice()`). Each page's `<head>` has a tiny inline script that applies the saved theme/size before paint.
   - `assets/answers.js`: 16 written answers checked against the KB (same source tags) + `KYB_matchAnswer()`; used instantly for starter questions and refusals, and as the fallback when the AI fails.
   - Data: `data/b_*.json` (roll buckets; 2026 fields 0–22, 2027 fields 23–26, block group 27), `data/nbhd.json`, `data/bg.json` (Census block groups), `data/eda.json` (chart data incl. 2026→2027 and sales ratio, STR points), `data/project.json` (dictionary, match tests, bill check, geocoder sample), `data/sales.json` (Layer 3 recent sales by subdivision, built by `tests/build_sales.py`), `data/tests.json` (25-question results).
@@ -119,7 +119,7 @@ Every bullet carries a source tag. Full links are in §8.
   - this can happen in non-reassessment years too.
 
 ### 2.3 Assessed value
-- Assessed value = FMV × the assessment ratio [S1][S3]:
+- Assessed value = FMV × the assessment ratio [S1][S3]. The ratios are fixed by the **Louisiana Constitution, Art. VII, §18** [S21], uniform statewide, so the site and bot must call them law, not estimates or assumptions:
 
 | Property class | Ratio |
 |---|---|
@@ -430,7 +430,7 @@ The five starter questions were run in the live page; screenshots are attached s
 
 ## 7. Build notes and roadmap (for the agent)
 
-### Current (Final, Nov 29)
+### Current (Final v10, Nov 30)
 - **Deploy:** push to `main`; Vercel builds `know-your-bill-site/` automatically.
 - **Design (Final redesign):** a civic-services look. Navy utility bar (student-project note + Viewing options), white sticky header with the tile wordmark and nav (Check my bill · Ask a question · Get help · Behind the data · Reviews), navy gradient hero with a shotgun-house skyline, white cards on warm paper, dark navy footer with official contacts.
   - Colors: cobalt `#1E4C9A`, deep `#12305F`, ink `#14203A`, paper `#F5F3EE`, brick `#A9482A` (warnings), moss `#2E6A4E` (good news). Dark theme tokens in `site.css` under `html[data-theme="dark"]`.
@@ -485,6 +485,8 @@ The five starter questions were run in the live page; screenshots are attached s
 | P3 | The parcel's line(s) on the 2027 roll (AVALUE.TXT, summed) | same as S20 |
 | P1 | Orleans Parish 2026 LTC real estate roll (one zip per district) | https://stax.latax.la.gov/TaxRollsFolder/2025/ORLEANSDISTRICT{1-7}_2026_TAXROLL.zip |
 | — | Legislative Auditor, Orleans 2024 reappraisal ($628.6M projection, used as a sanity check) | https://lla.la.gov/publicreports.nsf/0/f74bf8c6ffebdf7f86258a8d00657f6c/$file/000037d0b.pdf |
+| S21 | Louisiana Constitution, Art. VII, §18 (assessment percentages) | https://www.legis.la.gov/Legis/Law.aspx?d=206545 |
+| S22 | City of New Orleans, Resources for Renters (Healthy Homes); SLLS tenant help (504) 529-1000 ext. 223 | https://nola.gov/NEXT/Healthy-Homes/Topics/Resources-for-Renters |
 | — | City open data, Active Short-Term Rental Licenses (ufdg-ajws) | https://data.nola.gov/Housing-Land-Use-and-Blight/Active-Short-Term-Rental-Licenses/ufdg-ajws |
 | — | Census Geocoder (batch API, no key) | https://geocoding.geo.census.gov/geocoder/ |
 | — | Census QuickFacts, New Orleans city (user profile data) | https://www.census.gov/quickfacts/table/PST045215/2255000 |
@@ -690,3 +692,13 @@ estimate = main + policeFire
   - 25-question owner test set run on the live site (17/25 → 24/25 → 25/25) + 4 AI-down tests; results on `testing.html`, scripts in `tests/`.
   - Get help: Louisiana Fair Housing Action Center, Southeast Louisiana Legal Services, NOLA 311.
 - **Nov 29, 2026** — Reviews: `reviews.html` + review/permission questions on the feedback form; nav "Give feedback" → "Reviews". Per Darby, reviews post straight to the site (no forwarding): `api/reviews.js` + Upstash Redis with automatic guardrails. Starts empty; no placeholder or invented reviews.
+- **Nov 30, 2026** — v10, changes from 5 outside testers (feedback form, stored in Upstash; per-tester rows now in `GET /api/reviews` as `rows`, no names):
+  - Fixed `feedback.html`: a stray `});` stopped the script, so the 1–5 and star buttons never drew and Submit didn't save.
+  - "Two different values" box under every bill (market vs. assessed); first bill-flow step relabeled "Market value."
+  - 10%/15% rates credited to the Louisiana Constitution everywhere (bill box, Show me the math, `ratioInfo`, prompt rule 8b, scope answer) — new source S21.
+  - Nearby sales: sale date as its own column + a source line (2026 roll, Louisiana Tax Commission).
+  - Renters: "Renting?" block in Get help (City Resources for Renters, SLLS ext. 223); renter written answer + prompt rule 7 point there — new source S22.
+  - Coverage line under the address search: Orleans Parish only.
+  - Sources page now lists 24 sources. Testing page: tester-change table + v10 entry.
+  - Re-ran the 25 tests: 24/25; #9 read the disabled-veteran $12,000 as extra instead of a total incl. homestead → clarified the S15 KB line; 3/3 after.
+

@@ -1,0 +1,13 @@
+[
+ {
+  "id": 9,
+  "cat": "General",
+  "addr": null,
+  "q": "I'm a veteran with a 70% disability rating. What exemption can I get?",
+  "exp": "On top of homestead, the next $4,500 of assessed value (70–99% rating) under Act 172 (S10); the Assessor's page lists $12,000 total with homestead (S15). Assessor handoff.",
+  "picked": null,
+  "secs": 1.1,
+  "kind": "AI",
+  "answer": "AI ANSWER · FROM THE SITE'S SOURCES\n\nDisabled veterans with a 70% to 99% disability rating get a total exemption of $12,000 of assessed value on a homestead property, which includes the standard $7,500 homestead exemption [1]. To apply, you need your ID, a VA-certified property tax benefit certification, an Entergy bill, and a VA benefit summary [1].\n\nTalk to a person: For questions about exemptions and freezes, contact the Orleans Parish Assessor at (504) 754-8811.\nSources\nOrleans Parish Assessor – Homestead & SAL (exemptions, freezes, documents)"
+ }
+]
